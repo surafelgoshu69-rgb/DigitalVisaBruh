@@ -13,6 +13,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <!-- html2pdf for download functionality -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Supabase JS v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -46,9 +48,8 @@
         .watermark {
             background-image: radial-gradient(#134074 0.75px, transparent 0.75px);
             background-size: 16px 16px;
-         
-       opacity: 0.04;
-     }
+            opacity: 0.04;
+        }
 
         .gov-seal-bg {
             background: radial-gradient(circle, rgba(197,155,39,0.08) 0%, rgba(255,255,255,0) 70%);
@@ -347,6 +348,13 @@
 
     <!-- JavaScript Logic -->
     <script>
+        const SUPABASE_URL = 'https://djarncnklcxanppwjblt.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqYXJuY25rbGN4YW5wcHdqYmx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjk3NTIsImV4cCI6MjExMTcwNTc1Mn0.A7rx_CotJrCQqm9QcLJLXy7IfJBfFUR8kG4KD3WbRCQ';
+
+        const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+            : null;
+
         const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
         const WEIGHTS = [7, 3, 1];
 
@@ -359,14 +367,14 @@
 
         function formatDisplayDate(raw) {
             if (!raw) return '---';
-            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw.trim());
+            const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw).trim());
             if (match) {
                 const mIdx = parseInt(match[2], 10) - 1;
                 if (mIdx >= 0 && mIdx <= 11) {
                     return match[3] + ' ' + MONTHS[mIdx] + ' ' + match[1];
                 }
             }
-            return raw.trim().toUpperCase();
+            return String(raw).trim().toUpperCase();
         }
 
         function sanitizeMrz(str) {
@@ -399,7 +407,7 @@
         }
 
         function formatMrzDate(raw) {
-            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((raw || '').trim());
+            const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw || '').trim());
             if (match) {
                 return match[1].slice(-2) + match[2] + match[3];
             }
@@ -568,29 +576,74 @@
             }
         }
 
+        function pickField(obj, keys) {
+            if (!obj || typeof obj !== 'object') return '';
+            for (let i = 0; i < keys.length; i++) {
+                const val = obj[keys[i]];
+                if (val !== undefined && val !== null && String(val).trim() !== '') {
+                    return String(val).trim();
+                }
+            }
+            return '';
+        }
+
+        function normalizeSupabaseRecord(record) {
+            let payload = record && record.payload ? record.payload : {};
+            if (typeof payload === 'string') {
+                try {
+                    payload = JSON.parse(payload);
+                } catch (e) {
+                    payload = {};
+                }
+            }
+            if (!payload || typeof payload !== 'object') {
+                payload = {};
+            }
+
+            return {
+                fullName: pickField(payload, ['fullName', 'full_name', 'name', 'holderName', 'holder_name']),
+                passportNumber: pickField(payload, ['passportNumber', 'passport_number', 'passport', 'passportNum', 'passport_num']),
+                nationality: pickField(payload, ['nationality', 'nationalityLabel', 'nationality_label']),
+                dob: pickField(payload, ['dob', 'dateOfBirth', 'date_of_birth', 'birthDate', 'birth_date']),
+                gender: pickField(payload, ['gender', 'sex', 'genderLabel', 'gender_label']),
+                destination: pickField(payload, ['destination', 'travelDestination', 'travel_destination', 'country', 'placeOfTravel', 'place_of_travel', 'countryOfTravel', 'country_of_travel']),
+                visaType: pickField(payload, ['visaType', 'visa_type']),
+                refCode: pickField(payload, ['refCode', 'ref_code', 'referenceCode', 'reference_code']) || (record && record.id ? String(record.id) : ''),
+                visaNumber: pickField(payload, ['visaNumber', 'visa_number']),
+                entries: pickField(payload, ['entries', 'entriesAllowed', 'entries_allowed']),
+                stayDuration: pickField(payload, ['stayDuration', 'stay_duration', 'duration', 'maxDuration', 'max_duration', 'maxDurationOfStay', 'max_duration_of_stay']),
+                issueDate: pickField(payload, ['issueDate', 'issue_date', 'validFrom', 'valid_from']),
+                expiryDate: pickField(payload, ['expiryDate', 'expiry_date']),
+                issuingAuthority: pickField(payload, ['issuingAuthority', 'issuing_authority', 'authority']),
+                photoDataUrl: (record && record.photo_url) ? String(record.photo_url).trim() : ''
+            };
+        }
+
         function readQueryParamsData() {
             const params = new URLSearchParams(window.location.search);
             const paramMap = {
-                fullName: params.get('name') || params.get('fullName') || '',
-                passportNumber: params.get('passport') || params.get('passportNumber') || '',
+                fullName: params.get('name') || params.get('fullName') || params.get('full_name') || '',
+                passportNumber: params.get('passport') || params.get('passportNumber') || params.get('passport_number') || '',
                 nationality: params.get('nationality') || '',
-                dob: params.get('dob') || '',
+                dob: params.get('dob') || params.get('dateOfBirth') || params.get('date_of_birth') || '',
                 gender: params.get('gender') || '',
-                destination: params.get('destination') || '',
-                visaType: params.get('visaType') || '',
-                refCode: params.get('refCode') || '',
-                visaNumber: params.get('visaNumber') || '',
-                entries: params.get('entries') || '',
-                stayDuration: params.get('stayDuration') || '',
-                issueDate: params.get('issueDate') || '',
-                expiryDate: params.get('expiryDate') || '',
-                issuingAuthority: params.get('authority') || params.get('issuingAuthority') || ''
+                destination: params.get('destination') || params.get('travelDestination') || params.get('country') || '',
+                visaType: params.get('visaType') || params.get('visa_type') || '',
+                refCode: params.get('refCode') || params.get('ref_code') || '',
+                visaNumber: params.get('visaNumber') || params.get('visa_number') || '',
+                entries: params.get('entries') || params.get('entriesAllowed') || params.get('entries_allowed') || '',
+                stayDuration: params.get('stayDuration') || params.get('stay_duration') || params.get('duration') || '',
+                issueDate: params.get('issueDate') || params.get('issue_date') || '',
+                expiryDate: params.get('expiryDate') || params.get('expiry_date') || '',
+                issuingAuthority: params.get('authority') || params.get('issuingAuthority') || params.get('issuing_authority') || ''
             };
 
             const rawPhoto = (params.get('p') || params.get('photo') || '').trim();
             let decodedPhoto = '';
             if (rawPhoto) {
                 if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(rawPhoto)) {
+                    decodedPhoto = rawPhoto;
+                } else if (/^https?:\/\//i.test(rawPhoto)) {
                     decodedPhoto = rawPhoto;
                 } else {
                     const cleanRaw = rawPhoto.replace(/ /g, '+');
@@ -637,10 +690,24 @@
             const photoSvg = document.getElementById('holder-photo-svg');
             const photoStatus = document.getElementById('photo-status');
             if (data.photoDataUrl) {
+                let triedWithoutCors = false;
+                photoImg.crossOrigin = 'anonymous';
+                photoImg.onerror = function () {
+                    if (!triedWithoutCors) {
+                        triedWithoutCors = true;
+                        photoImg.removeAttribute('crossorigin');
+                        photoImg.src = data.photoDataUrl;
+                        return;
+                    }
+                    photoImg.classList.add('hidden');
+                    photoSvg.classList.remove('hidden');
+                };
                 photoImg.src = data.photoDataUrl;
                 photoImg.classList.remove('hidden');
                 photoSvg.classList.add('hidden');
             } else {
+                photoImg.onerror = null;
+                photoImg.removeAttribute('src');
                 photoImg.classList.add('hidden');
                 photoSvg.classList.remove('hidden');
             }
@@ -656,9 +723,35 @@
             updateSha256Hash(data);
         }
 
+        async function loadRecordById(id) {
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('records')
+                    .select('id, photo_url, payload')
+                    .eq('id', id)
+                    .single();
+
+                if (error || !data) {
+                    return;
+                }
+
+                const mergedData = normalizeSupabaseRecord(data);
+                applyVisaData(mergedData);
+            } catch (err) {
+                // Keep neutral --- state if record lookup fails
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
             updateUtcTimestamp();
             setInterval(updateUtcTimestamp, 1000);
+
+            const id = new URLSearchParams(window.location.search).get('id');
+            if (id && id.trim() !== '') {
+                loadRecordById(id.trim());
+                return;
+            }
 
             const queryData = readQueryParamsData();
             if (queryData) {
