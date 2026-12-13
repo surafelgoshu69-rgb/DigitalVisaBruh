@@ -46,13 +46,26 @@
         }
     </script>
     <style>
-        .font-ar {
-            font-family: "Noto Sans Arabic", "Cairo", Tahoma, Arial, sans-serif;
+        .font-ar,
+        [lang="ar"],
+        [dir="rtl"] {
+            letter-spacing: normal !important;
+            word-spacing: normal !important;
+            font-kerning: normal;
+            text-rendering: auto;
             unicode-bidi: isolate;
         }
 
-        [dir="rtl"],
+        .font-ar,
+        [lang="ar"],
+        [dir="rtl"]:not(.font-mono):not(.font-sans):not(.font-serif) {
+            font-family: "Noto Sans Arabic", "Cairo", Tahoma, Arial, sans-serif;
+        }
+
         [dir="ltr"] {
+            letter-spacing: normal;
+            word-spacing: normal;
+            font-kerning: normal;
             unicode-bidi: isolate;
         }
 
@@ -1906,11 +1919,13 @@
         }
 
         function renderUaeSheet(sheetEl, data) {
-            sheetEl.className = 'sheet-portrait shadow-md bg-[#ffffff] text-[#111827] flex flex-col justify-between px-7 pt-5 pb-5';
+            sheetEl.className = 'sheet-portrait shadow-md bg-[#ffffff] text-[#111827] flex flex-col justify-between px-8 pt-6 pb-6 font-sans';
 
             const photoHtml = previewPhotoDataUrl
-                ? '<img src="' + escapeHtml(previewPhotoDataUrl) + '" crossorigin="anonymous" alt="Applicant Photo" class="w-full h-full object-cover">'
-                : '<div class="w-full h-full bg-[#ffffff] flex items-center justify-center text-[#cbd5e1] text-[10px]"></div>';
+                ? '<div class="w-[106px] h-[128px] border border-[#cbd5e1] bg-[#ffffff] overflow-hidden">' +
+                      '<img src="' + escapeHtml(previewPhotoDataUrl) + '" crossOrigin="anonymous" alt="Applicant Photo" class="w-full h-full object-cover" style="width:100%;height:100%;object-fit:cover;display:block;">' +
+                  '</div>'
+                : '<div class="w-[106px] h-[128px] border border-dashed border-[#cbd5e1] bg-[#f8fafc] overflow-hidden flex items-center justify-center text-[#94a3b8] text-[10px] font-medium tracking-normal">PHOTO</div>';
 
             const rawDigits = String(data.barcodeDigits || '023012025070133880').replace(/[^A-Za-z0-9]/g, '') || '023012025070133880';
             const spacedDigits = rawDigits.split('').join('  ');
@@ -1924,158 +1939,211 @@
             const placeAr = data.placeOfIssue_ar || 'الهيئة الاتحادية للهوية والجنسية / الشارقة';
             const permitCatAr = data.permitCategory_ar || 'عمل/هـ';
 
-            function uaeBilingualRow(enLabel, enVal, arVal, arLabel, isRed) {
-                const labelCls = isRed ? 'text-[#dc2626]' : 'text-[#111827]';
+            const arInlineStyle = 'letter-spacing:normal;word-spacing:normal;font-kerning:normal;';
+            const enInlineStyle = 'letter-spacing:normal;word-spacing:normal;font-kerning:normal;';
+
+            function uaeBilingualRow(enLabel, enVal, arVal, arLabel, isRed, extraOpts) {
+                const opts = extraOpts || {};
+                const labelCls = isRed ? 'text-[#dc2626] font-bold' : 'text-[#111827] font-semibold';
+                const arLabelCls = isRed ? 'text-[#dc2626] font-bold' : 'text-[#111827] font-bold';
+                const valCls = opts.enValClass || 'text-[11.5px] font-medium text-[#111827]';
+
+                const enBlock =
+                    '<div class="flex items-baseline whitespace-nowrap min-w-0" dir="ltr" style="' + enInlineStyle + '">' +
+                        '<span class="' + labelCls + '">' + escapeHtml(enLabel) + '</span>' +
+                        '<span class="mx-1.5 ' + labelCls + '">:</span>' +
+                        '<span class="' + valCls + '" style="' + enInlineStyle + '">' + escapeHtml(enVal) + '</span>' +
+                    '</div>';
+
+                const arValHtml = opts.arValRawHtml !== undefined ? opts.arValRawHtml : escapeHtml(arVal);
+                const arBlock =
+                    '<div class="flex items-baseline justify-end text-right font-ar whitespace-nowrap min-w-0" lang="ar" dir="rtl" style="' + arInlineStyle + '">' +
+                        '<span class="' + arLabelCls + '">' + escapeHtml(arLabel) + '</span>' +
+                        '<span class="mx-1.5 ' + arLabelCls + '">:</span>' +
+                        '<span class="font-medium text-[#111827]" lang="ar" dir="rtl" style="' + arInlineStyle + '">' + arValHtml + '</span>' +
+                    '</div>';
+
                 return (
-                    '<div class="grid grid-cols-12 items-baseline py-[3.5px] text-[11.5px] leading-[1.4]">' +
-                        '<div class="col-span-5 flex items-baseline gap-1" dir="ltr">' +
-                            '<span class="font-semibold ' + labelCls + '">' + escapeHtml(enLabel) + '</span>' +
-                            '<span class="px-1 ' + labelCls + '">:</span>' +
-                            '<span class="font-medium text-[#111827] uppercase">' + escapeHtml(enVal) + '</span>' +
+                    '<div class="flex items-baseline justify-between gap-6 py-[4px] text-[11.5px] leading-[1.45]">' +
+                        enBlock +
+                        arBlock +
+                    '</div>'
+                );
+            }
+
+            function uaeCenteredRow(enLabel, centerHtml, arLabel, isBold) {
+                const labelWeight = isBold ? 'font-bold' : 'font-semibold';
+                return (
+                    '<div class="flex items-baseline justify-between gap-4 py-[4px] text-[11.5px] leading-[1.45]">' +
+                        '<div class="flex-1 flex items-baseline whitespace-nowrap" dir="ltr" style="' + enInlineStyle + '">' +
+                            '<span class="' + labelWeight + ' text-[#111827]">' + escapeHtml(enLabel) + '</span>' +
+                            '<span class="mx-1.5 ' + labelWeight + ' text-[#111827]">:</span>' +
                         '</div>' +
-                        '<div class="col-span-7 flex items-baseline justify-end gap-2 text-right font-ar" dir="rtl">' +
-                            '<span class="font-bold ' + labelCls + '">' + escapeHtml(arLabel) + '</span>' +
-                            '<span class="px-1 ' + labelCls + '">:</span>' +
-                            '<span class="font-medium text-[#111827]">' + escapeHtml(arVal) + '</span>' +
+                        '<div class="shrink-0 text-center whitespace-nowrap text-[#111827]" dir="ltr" style="' + enInlineStyle + '">' +
+                            centerHtml +
+                        '</div>' +
+                        '<div class="flex-1 flex items-baseline justify-end text-right whitespace-nowrap font-ar" lang="ar" dir="rtl" style="' + arInlineStyle + '">' +
+                            '<span class="font-bold text-[#111827]">' + escapeHtml(arLabel) + '</span>' +
+                            '<span class="mx-1.5 font-bold text-[#111827]">:</span>' +
                         '</div>' +
                     '</div>'
                 );
             }
 
-            const passEnCombo = data.passportNumber ? (data.passportNumber + ' / ' + (data.passportType || 'ORDINARY PASSPORT')) : ('/ ' + (data.passportType || 'ORDINARY PASSPORT'));
-            const passArCombo = data.passportNumber ? (data.passportNumber + ' / ' + passTypeAr) : (passTypeAr + ' /');
+            const passNumTrim = String(data.passportNumber || '').trim();
+            const passTypeEn = String(data.passportType || 'ORDINARY PASSPORT').trim();
+            const passEnCombo = passNumTrim ? (passNumTrim + ' / ' + passTypeEn) : ('/ ' + passTypeEn);
+            const passArRawHtml = passNumTrim
+                ? (escapeHtml(passTypeAr) + ' / <span dir="ltr" class="font-mono text-[11px] tabular-nums" style="unicode-bidi:isolate;' + enInlineStyle + '">' + escapeHtml(passNumTrim) + '</span>')
+                : (escapeHtml(passTypeAr) + ' /');
 
             sheetEl.innerHTML =
                 '<div>' +
                     '<!-- Top Header -->' +
-                    '<div class="flex items-center justify-between pb-2">' +
+                    '<div class="flex items-center justify-between pb-2.5">' +
                         '<div class="flex items-center gap-3">' +
                             getUaeIcpLogoSvg() +
                             '<div class="border-l border-[#94a3b8] pl-3">' +
-                                '<div class="font-ar font-bold text-[15px] text-[#1f2937] leading-tight" dir="rtl">الهيئة الاتحادية للهوية والجنسية والجمارك وأمن المنافذ</div>' +
-                                '<div class="text-[9.5px] font-semibold tracking-tight text-[#1f2937] mt-0.5" dir="ltr">FEDERAL AUTHORITY FOR IDENTITY, CITIZENSHIP, CUSTOMS &amp; PORT SECURITY</div>' +
+                                '<div class="font-ar font-bold text-[15px] text-[#1f2937] leading-[1.4]" lang="ar" dir="rtl" style="' + arInlineStyle + '">الهيئة الاتحادية للهوية والجنسية والجمارك وأمن المنافذ</div>' +
+                                '<div class="text-[9.5px] font-semibold text-[#1f2937] leading-[1.35] mt-0.5" dir="ltr" style="' + enInlineStyle + '">FEDERAL AUTHORITY FOR IDENTITY, CITIZENSHIP, CUSTOMS &amp; PORT SECURITY</div>' +
                             '</div>' +
                         '</div>' +
                         '<div>' + getUaeCoatOfArmsSvg() + '</div>' +
                     '</div>' +
 
                     '<!-- Shaded Title Bar -->' +
-                    '<div class="bg-[#c8c8c8] border border-[#475569] py-1.5 text-center font-bold text-[15px] text-[#111827] mb-3">' +
-                        '<span dir="ltr">eVisa - </span><span class="font-ar" dir="rtl">إذن دخول الكتروني</span>' +
+                    '<div class="bg-[#d1d5db] border border-[#475569] py-1.5 text-center font-bold text-[15px] leading-[1.4] text-[#111827] mb-3.5">' +
+                        '<span dir="ltr" style="' + enInlineStyle + '">eVisa - </span><span class="font-ar" lang="ar" dir="rtl" style="' + arInlineStyle + '">إذن دخول الكتروني</span>' +
                     '</div>' +
 
                     '<!-- Photo & Centered Code-128 Barcode -->' +
-                    '<div class="relative flex items-start justify-center min-h-[126px] mb-2">' +
-                        '<div class="absolute left-3 top-0 w-[104px] h-[126px] border border-[#e2e8f0] bg-[#ffffff] overflow-hidden">' + photoHtml + '</div>' +
+                    '<div class="relative flex items-start justify-center min-h-[130px] mb-3">' +
+                        '<div class="absolute left-1 top-0">' + photoHtml + '</div>' +
                         '<div class="flex flex-col items-center pt-1">' +
-                            '<svg id="uae-barcode-svg" width="320" height="46" shape-rendering="crispEdges" class="h-[46px] block mx-auto"></svg>' +
-                            '<div class="text-[10.5px] font-mono tracking-wide text-[#111827] mt-0.5">' + escapeHtml(spacedDigits) + '</div>' +
-                            '<div class="font-ar font-bold text-[13px] text-[#111827] mt-1.5" dir="rtl">' + escapeHtml(permitCatAr) + '</div>' +
-                            '<div class="font-bold text-[13.5px] text-[#111827] tracking-wide" dir="ltr">' + escapeHtml(data.permitCategory || 'EMPLOYMENT/IMM') + '</div>' +
+                            '<svg id="uae-barcode-svg" width="320" height="44" shape-rendering="crispEdges" class="h-[44px] block mx-auto"></svg>' +
+                            '<div class="text-[10.5px] font-mono tabular-nums text-[#111827] mt-1">' + escapeHtml(spacedDigits) + '</div>' +
+                            '<div class="font-ar font-bold text-[13px] leading-[1.4] text-[#111827] mt-1.5" lang="ar" dir="rtl" style="' + arInlineStyle + '">' + escapeHtml(permitCatAr) + '</div>' +
+                            '<div class="font-bold text-[13.5px] leading-[1.35] text-[#111827]" dir="ltr" style="' + enInlineStyle + '">' + escapeHtml(data.permitCategory || 'EMPLOYMENT/IMM') + '</div>' +
                         '</div>' +
                     '</div>' +
 
                     '<!-- Main Bilingual Colon-Aligned Details -->' +
-                    '<div class="space-y-1.5 px-2">' +
-                        '<div class="grid grid-cols-12 items-center py-1 text-[12px]">' +
-                            '<div class="col-span-4 font-bold">ENTRY PERMIT NO <span class="ml-6 font-normal">:</span></div>' +
-                            '<div class="col-span-4 text-center font-semibold font-mono tabular-nums">' + escapeHtml(data.entryPermitNo) + '</div>' +
-                            '<div class="col-span-4 text-right font-ar font-bold" dir="rtl">إذن دخول رقم <span class="mr-5 font-normal">:</span></div>' +
-                        '</div>' +
+                    '<div class="space-y-1.5 px-1">' +
+                        uaeCenteredRow(
+                            'ENTRY PERMIT NO',
+                            '<span class="font-mono text-[11.5px] font-semibold tabular-nums">' + escapeHtml(data.entryPermitNo) + '</span>',
+                            'إذن دخول رقم',
+                            true
+                        ) +
 
-                        '<div class="pt-1">' +
-                            '<div class="grid grid-cols-12 items-center text-[11.5px]">' +
-                                '<div class="col-span-4">Date &amp; Place of Issue &nbsp; :</div>' +
-                                '<div class="col-span-4 text-center font-mono tabular-nums">' + escapeHtml(data.issueDate) + '</div>' +
-                                '<div class="col-span-4 text-right font-ar" dir="rtl">تاريخ ومحل الاصدار &nbsp; :</div>' +
+                        '<div class="pt-0.5">' +
+                            uaeCenteredRow(
+                                'Date & Place of Issue',
+                                '<span class="font-mono text-[11.5px] font-medium tabular-nums">' + escapeHtml(data.issueDate) + '</span>',
+                                'تاريخ ومحل الاصدار',
+                                false
+                            ) +
+                            '<div class="flex items-start justify-between gap-6 text-[10.5px] leading-[1.45] mt-0.5">' +
+                                '<div class="w-[52%] text-[#111827]" dir="ltr" style="' + enInlineStyle + '">' + escapeHtml(data.placeOfIssue) + '</div>' +
+                                '<div class="w-[48%] text-right font-ar text-[#111827]" lang="ar" dir="rtl" style="' + arInlineStyle + '">' + escapeHtml(placeAr) + '</div>' +
                             '</div>' +
-                            '<div class="grid grid-cols-12 items-start text-[10.5px] mt-1">' +
-                                '<div class="col-span-6 uppercase leading-tight">' + escapeHtml(data.placeOfIssue) + '</div>' +
-                                '<div class="col-span-6 text-right font-ar leading-tight" dir="rtl">' + escapeHtml(placeAr) + '</div>' +
-                            '</div>' +
                         '</div>' +
 
-                        '<div class="grid grid-cols-12 items-center py-1 text-[11.5px]">' +
-                            '<div class="col-span-4">U.I.D No &nbsp;&nbsp; :</div>' +
-                            '<div class="col-span-4 text-center font-mono tabular-nums">' + escapeHtml(data.uidNo) + '</div>' +
-                            '<div class="col-span-4 text-right font-ar" dir="rtl">الرقم الموحد &nbsp;&nbsp; :</div>' +
-                        '</div>' +
+                        uaeCenteredRow(
+                            'U.I.D No',
+                            '<span class="font-mono text-[11.5px] font-medium tabular-nums">' + escapeHtml(data.uidNo) + '</span>',
+                            'الرقم الموحد',
+                            false
+                        ) +
 
-                        '<div class="grid grid-cols-12 items-center py-1 text-[11.5px]">' +
-                            '<div class="col-span-5">Allowed to enter U.A.E to &nbsp; :</div>' +
-                            '<div class="col-span-2 text-center">' + escapeHtml(data.allowedToEnter) + '</div>' +
-                            '<div class="col-span-5 text-right font-ar" dir="rtl">أجيز بدخول دولة الإمارات العربية المتحدة إلى &nbsp; :</div>' +
-                        '</div>' +
+                        uaeCenteredRow(
+                            'Allowed to enter U.A.E to',
+                            '<span class="font-medium">' + escapeHtml(data.allowedToEnter) + '</span>',
+                            'أجيز بدخول دولة الإمارات العربية المتحدة إلى',
+                            false
+                        ) +
 
-                        '<div class="pt-1 space-y-1">' +
+                        '<div class="pt-2.5 space-y-1">' +
                             uaeBilingualRow('Full Name', data.fullName, fullNameAr, 'الاسم بالكامل', false) +
                             uaeBilingualRow('Nationality', data.nationality, natAr, 'الجنسية', false) +
                             uaeBilingualRow('Place of Birth', data.placeOfBirth, pobAr, 'محل الميلاد', false) +
-                            '<div class="grid grid-cols-12 items-center py-0.5 text-[11.5px]">' +
-                                '<div class="col-span-4">Date of Birth &nbsp;&nbsp; :</div>' +
-                                '<div class="col-span-4 text-center font-mono tabular-nums">' + escapeHtml(data.dob) + '</div>' +
-                                '<div class="col-span-4 text-right font-ar" dir="rtl">تاريخ الميلاد &nbsp;&nbsp; :</div>' +
-                            '</div>' +
-                            uaeBilingualRow('Passport No', passEnCombo, passArCombo, 'رقم الجواز', false) +
+                            uaeCenteredRow(
+                                'Date of Birth',
+                                '<span class="font-mono text-[11.5px] font-medium tabular-nums">' + escapeHtml(data.dob) + '</span>',
+                                'تاريخ الميلاد',
+                                false
+                            ) +
+                            uaeBilingualRow('Passport No', passEnCombo, '', 'رقم الجواز', false, {
+                                arValRawHtml: passArRawHtml
+                            }) +
                             uaeBilingualRow('Profession', data.profession, profAr, 'المهنة', false) +
                             uaeBilingualRow('Accompanied By', data.accompaniedBy, '', 'المرافقون', true) +
                         '</div>' +
 
                         '<!-- Employer Red Section -->' +
-                        '<div class="pt-4">' +
-                            '<div class="flex items-center justify-center gap-16 text-[#dc2626] font-bold text-[13.5px] mb-2">' +
-                                '<span>Employer</span>' +
-                                '<span class="font-ar">صاحب العمل</span>' +
+                        '<div class="pt-4 space-y-1">' +
+                            '<div class="flex items-center justify-center gap-14 text-[#dc2626] font-bold text-[13.5px] leading-[1.4] mb-1.5">' +
+                                '<span dir="ltr" style="' + enInlineStyle + '">Employer</span>' +
+                                '<span class="font-ar" lang="ar" dir="rtl" style="' + arInlineStyle + '">صاحب العمل</span>' +
                             '</div>' +
-                            uaeBilingualRow('Name', data.employerName, empNameAr, 'الاسم', false) +
-                            '<div class="grid grid-cols-12 items-center py-1 text-[11px]">' +
-                                '<div class="col-span-3">Address &nbsp;&nbsp; :</div>' +
-                                '<div class="col-span-7 flex items-center justify-between font-mono tabular-nums">' +
-                                    '<span>Tel No : ' + escapeHtml(data.employerTel) + '</span>' +
-                                    '<span>Mob No : ' + escapeHtml(data.employerMob) + '</span>' +
-                                    '<span>P.O.Box : ' + escapeHtml(data.employerPoBox) + '</span>' +
+                            uaeBilingualRow('Name', data.employerName, empNameAr, 'الاسم', false, {
+                                enValClass: 'text-[11px] font-medium text-[#111827]'
+                            }) +
+                            '<div class="flex items-baseline justify-between gap-4 py-[4px] text-[11px] leading-[1.45]">' +
+                                '<div class="shrink-0 flex items-baseline whitespace-nowrap" dir="ltr" style="' + enInlineStyle + '">' +
+                                    '<span class="font-semibold text-[#111827]">Address</span>' +
+                                    '<span class="mx-1.5 font-semibold text-[#111827]">:</span>' +
                                 '</div>' +
-                                '<div class="col-span-2 text-right font-ar" dir="rtl">العنوان &nbsp; :</div>' +
+                                '<div class="flex-1 flex items-baseline justify-center gap-5 px-2 font-sans tabular-nums whitespace-nowrap text-[#111827]" dir="ltr" style="' + enInlineStyle + '">' +
+                                    '<span>Tel No : <span class="font-mono">' + escapeHtml(data.employerTel) + '</span></span>' +
+                                    '<span>Mob No : <span class="font-mono">' + escapeHtml(data.employerMob) + '</span></span>' +
+                                    '<span>P.O.Box : <span class="font-mono">' + escapeHtml(data.employerPoBox) + '</span></span>' +
+                                '</div>' +
+                                '<div class="shrink-0 flex items-baseline justify-end text-right whitespace-nowrap font-ar" lang="ar" dir="rtl" style="' + arInlineStyle + '">' +
+                                    '<span class="font-bold text-[#111827]">العنوان</span>' +
+                                    '<span class="mx-1.5 font-bold text-[#111827]">:</span>' +
+                                '</div>' +
                             '</div>' +
-                            '<div class="grid grid-cols-12 items-center py-1 text-[11.5px]">' +
-                                '<div class="col-span-4">Employer Identity Number &nbsp;&nbsp; :</div>' +
-                                '<div class="col-span-4 text-center font-mono tabular-nums">' + escapeHtml(data.employerIdNo) + '</div>' +
-                                '<div class="col-span-4 text-right font-ar" dir="rtl">رقم هوية صاحب العمل &nbsp;&nbsp; :</div>' +
-                            '</div>' +
+                            uaeCenteredRow(
+                                'Employer Identity Number',
+                                '<span class="font-mono text-[11.5px] font-medium tabular-nums">' + escapeHtml(data.employerIdNo) + '</span>',
+                                'رقم هوية صاحب العمل',
+                                false
+                            ) +
                         '</div>' +
                     '</div>' +
                 '</div>' +
 
                 '<!-- Note & ICP Footer -->' +
-                '<div class="px-2 pt-4">' +
-                    '<div class="bg-[#c8c8c8] px-3 py-2.5 grid grid-cols-12 gap-4 text-[10.5px] leading-snug text-[#111827]">' +
-                        '<div class="col-span-6 flex items-start gap-2">' +
+                '<div class="px-1 pt-4">' +
+                    '<div class="bg-[#d1d5db] px-4 py-3 grid grid-cols-12 gap-5 text-[10.5px] leading-[1.5] text-[#111827]">' +
+                        '<div class="col-span-6 flex items-start gap-2" dir="ltr" style="' + enInlineStyle + '">' +
                             '<span class="font-bold shrink-0">Note :</span>' +
                             '<span>The United Arab Emirates welcomes you and wishes you a happy stay. Please be sure to change your status or leave before the visa expires, so we can welcome you again</span>' +
                         '</div>' +
-                        '<div class="col-span-6 flex items-start gap-2 text-right font-ar" dir="rtl">' +
-                            '<span class="font-bold shrink-0">تنبيـــــه :</span>' +
-                            '<span>ترحب بك دولة الامارات العربية المتحدة وتتمنى لك إقامة سعيدة, ويرجى التأكد من تعديل الوضع او المغادرة قبل انتهاء فترة صلاحية التأشيرة لنتمكن من الترحيب بك مره اخرى</span>' +
+                        '<div class="col-span-6 flex items-start gap-2 text-right font-ar" lang="ar" dir="rtl" style="' + arInlineStyle + '">' +
+                            '<span class="font-bold shrink-0">تنبيه :</span>' +
+                            '<span>ترحب بك دولة الامارات العربية المتحدة وتتمنى لك إقامة سعيدة، ويرجى التأكد من تعديل الوضع أو المغادرة قبل انتهاء فترة صلاحية التأشيرة لنتمكن من الترحيب بك مرة أخرى</span>' +
                         '</div>' +
                     '</div>' +
 
-                    '<div class="mt-2 px-2 flex items-start justify-between text-[12px] font-bold text-[#111827]">' +
-                        '<div class="text-center">' +
+                    '<div class="mt-2.5 px-2 flex items-start justify-between text-[12px] font-bold leading-[1.45] text-[#111827]">' +
+                        '<div class="text-center" dir="ltr" style="' + enInlineStyle + '">' +
                             '<div>Director of Entry &amp; Residency Department</div>' +
                             '<div class="mt-0.5">Fees Paid</div>' +
                         '</div>' +
-                        '<div class="text-center font-ar" dir="rtl">' +
+                        '<div class="text-center font-ar" lang="ar" dir="rtl" style="' + arInlineStyle + '">' +
                             '<div>مدير إدارة أذونات الدخول والإقامة</div>' +
                             '<div class="mt-0.5">استوفيت الرسوم</div>' +
                         '</div>' +
                     '</div>' +
 
-                    '<div class="mt-1 px-4 flex items-center justify-between text-[10.5px] font-bold text-[#111827]">' +
-                        '<span>You can verify this visa through the following link</span>' +
-                        '<span class="font-ar" dir="rtl">يمكنك التأكد من صحة هذه التأشيرة عبر الرابط التالي:</span>' +
+                    '<div class="mt-1.5 px-4 flex items-center justify-between text-[10.5px] font-bold leading-[1.45] text-[#111827]">' +
+                        '<span dir="ltr" style="' + enInlineStyle + '">You can verify this visa through the following link</span>' +
+                        '<span class="font-ar" lang="ar" dir="rtl" style="' + arInlineStyle + '">يمكنك التأكد من صحة هذه التأشيرة عبر الرابط التالي:</span>' +
                     '</div>' +
 
-                    '<div class="text-center mt-1 text-[11.5px] font-bold underline text-[#111827]">' +
+                    '<div class="text-center mt-1 text-[11.5px] font-bold underline text-[#111827]" dir="ltr" style="' + enInlineStyle + '">' +
                         'https://smartservices.icp.gov.ae/echannels/web/client/default.html#/fileValidity' +
                     '</div>' +
                 '</div>';
