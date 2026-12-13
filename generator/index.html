@@ -47,11 +47,57 @@
             height: 168px !important;
             display: block;
         }
+
+        @page {
+            size: letter portrait;
+            margin: 0.4in;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            html, body {
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                color: #111827 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            main {
+                max-width: none !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            #visa-generator-form,
+            #output-card,
+            #recent-records-panel {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                background-color: #ffffff !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            #records-table-wrap {
+                overflow: visible !important;
+            }
+            #records-table-wrap table {
+                min-width: 0 !important;
+                width: 100% !important;
+            }
+            input, select {
+                border-color: #cbd5e1 !important;
+                box-shadow: none !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-gov-bg text-slate-800 font-sans antialiased min-h-screen flex flex-col justify-between">
 
-    <div>
+    <div class="no-print">
         <!-- Official Top Bar -->
         <div class="bg-gov-navy text-white text-xs py-2 px-4 border-b border-gov-accent/30">
             <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-2">
@@ -69,7 +115,7 @@
 
         <!-- Main Header -->
         <header class="bg-white border-b border-slate-200">
-            <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
                 <div class="flex items-center gap-3.5 min-w-0">
                     <div class="w-12 h-12 sm:w-14 sm:h-14 flex-shrink-0 text-gov-navy flex items-center justify-center">
                         <svg viewBox="0 0 100 100" class="w-full h-full fill-current" aria-hidden="true">
@@ -91,77 +137,94 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                    <div id="admin-session-bar" class="hidden items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg text-xs">
-                        <i class="fa-solid fa-user-shield text-gov-blue" aria-hidden="true"></i>
-                        <span id="admin-email-display" class="font-mono text-slate-700 max-w-[160px] sm:max-w-[220px] truncate"></span>
-                        <button type="button" id="sign-out-btn"
-                            class="ml-1 bg-white hover:bg-red-50 text-red-700 border border-red-200 px-2.5 py-1 rounded text-xs font-semibold transition cursor-pointer whitespace-nowrap">
-                            Sign Out
-                        </button>
-                    </div>
+                <nav aria-label="Secondary header navigation" class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <a href="./visa-generator.html"
+                        class="bg-slate-50 hover:bg-gov-navy hover:text-white hover:border-gov-navy border border-slate-300 text-gov-navy px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-2 transition whitespace-nowrap shrink-0 min-h-[40px] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2">
+                        <i class="fa-solid fa-passport text-gov-blue group-hover:text-gov-accent transition-colors" aria-hidden="true"></i>
+                        <span>Visa Generator</span>
+                    </a>
 
                     <a href="https://digitalvisaconfirmation.vercel.app" target="_blank" rel="noopener"
-                        class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-gov-navy px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition whitespace-nowrap shrink-0">
+                        class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-gov-navy px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2">
                         <i class="fa-solid fa-arrow-up-right-from-square text-gov-blue" aria-hidden="true"></i>
                         <span>Confirmation Portal</span>
                     </a>
-                </div>
+                </nav>
             </div>
         </header>
+
+        <!-- Admin Session Bar (Shown When Authenticated) -->
+        <div id="admin-session-bar" class="hidden bg-slate-50 border-b border-slate-200">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex flex-wrap items-center gap-2 text-slate-600 min-w-0">
+                    <span class="font-semibold text-gov-navy">Authenticated Officer</span>
+                    <span aria-hidden="true" class="text-slate-400">·</span>
+                    <span id="admin-session-email" class="font-mono text-slate-700 truncate max-w-[260px] sm:max-w-sm">---</span>
+                </div>
+                <button type="button" id="admin-signout-btn"
+                    class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-right-from-bracket text-gov-blue" aria-hidden="true"></i>
+                    <span>Sign Out</span>
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Main Container -->
-    <main class="max-w-5xl mx-auto px-4 py-6 sm:py-8 sm:px-6 flex-grow w-full space-y-8">
+    <main class="max-w-5xl mx-auto px-4 py-6 sm:py-8 sm:px-6 flex-grow w-full">
+
+        <!-- Auth Initialization State -->
+        <div id="auth-loading-state" class="no-print bg-white rounded-xl border border-slate-200 p-8 text-center max-w-md mx-auto my-8">
+            <i class="fa-solid fa-spinner fa-spin text-2xl text-gov-blue mb-3" aria-hidden="true"></i>
+            <p class="text-sm font-medium text-slate-600">Verifying officer session...</p>
+        </div>
 
         <!-- Admin Sign-In Gate -->
-        <section id="admin-login-gate" class="max-w-md mx-auto my-4 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-gov-navy text-white px-6 py-4 border-b border-gov-accent/50 flex items-center gap-3">
-                <i class="fa-solid fa-shield-halved text-xl text-gov-accent shrink-0" aria-hidden="true"></i>
-                <div>
-                    <h2 class="text-base sm:text-lg font-bold tracking-wide font-serif">
-                        Admin Portal Sign In
-                    </h2>
-                    <p class="text-xs text-slate-300 mt-0.5">
-                        Authorized administrator credentials required to access the generator.
-                    </p>
+        <section id="admin-login-gate" class="no-print hidden max-w-md mx-auto my-6 sm:my-10 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden" aria-labelledby="login-gate-heading">
+            <div class="bg-gov-navy text-white px-6 py-5 border-b border-gov-accent/50">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-shield-halved text-xl text-gov-accent shrink-0" aria-hidden="true"></i>
+                    <div>
+                        <h2 id="login-gate-heading" class="text-lg font-serif font-bold tracking-wide">
+                            Authorized Officer Sign-In
+                        </h2>
+                        <p class="text-xs text-slate-300 mt-0.5">
+                            Sign in with your Supabase administrator credentials to issue and manage visa records.
+                        </p>
+                    </div>
                 </div>
             </div>
 
-            <form id="admin-login-form" class="p-6 space-y-4" novalidate>
-                <div id="auth-loading-msg" class="text-xs text-slate-600 flex items-center gap-2">
-                    <i class="fa-solid fa-spinner fa-spin text-gov-blue" aria-hidden="true"></i>
-                    <span>Checking session status...</span>
-                </div>
-
-                <div id="login-error" role="alert" class="hidden bg-red-50 border border-red-200 text-red-900 text-xs font-medium px-3.5 py-2.5 rounded-lg"></div>
+            <form id="admin-login-form" class="p-6 space-y-5" novalidate>
+                <div id="login-error" role="alert" class="hidden bg-red-50 border border-red-200 text-red-900 text-xs sm:text-sm font-medium px-4 py-3 rounded-lg"></div>
 
                 <div>
-                    <label for="adminEmail" class="block text-xs font-semibold text-slate-700 mb-1.5">
-                        Admin Email
+                    <label for="admin-email" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Officer Email Address
                     </label>
-                    <input type="email" id="adminEmail" name="adminEmail" autocomplete="username" required placeholder="admin@example.com"
+                    <input type="email" id="admin-email" name="email" autocomplete="email" required placeholder="officer@immigration.gov"
                         class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue focus:border-gov-blue min-h-[42px]">
                 </div>
 
                 <div>
-                    <label for="adminPassword" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label for="admin-password" class="block text-xs font-semibold text-slate-700 mb-1.5">
                         Password
                     </label>
-                    <input type="password" id="adminPassword" name="adminPassword" autocomplete="current-password" required placeholder="Enter admin password"
+                    <input type="password" id="admin-password" name="password" autocomplete="current-password" required placeholder="Enter your password"
                         class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue focus:border-gov-blue min-h-[42px]">
                 </div>
 
-                <button type="submit" id="login-submit-btn"
-                    class="w-full bg-gov-navy hover:bg-gov-blue disabled:opacity-65 disabled:cursor-not-allowed text-white px-5 py-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer min-h-[44px]">
-                    <i id="login-submit-icon" class="fa-solid fa-right-to-bracket text-gov-accent" aria-hidden="true"></i>
-                    <span id="login-submit-label">Sign In to Generator</span>
+                <button type="submit" id="admin-login-btn"
+                    class="w-full bg-gov-navy hover:bg-gov-blue disabled:opacity-65 disabled:cursor-not-allowed text-white px-5 py-3 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2">
+                    <i id="admin-login-icon" class="fa-solid fa-right-to-bracket text-gov-accent" aria-hidden="true"></i>
+                    <span id="admin-login-label">Sign In to Generator</span>
                 </button>
             </form>
         </section>
 
-        <!-- Protected Generator Workspace -->
+        <!-- Protected Generator & Registry Workspace -->
         <div id="protected-generator-wrap" class="hidden space-y-8">
+
             <!-- Form Card -->
             <form id="visa-generator-form" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden" novalidate>
                 <!-- Top Banner -->
@@ -178,14 +241,14 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div class="no-print flex flex-wrap items-center gap-2 shrink-0">
                         <button type="button" id="fill-sample-btn"
-                            class="bg-gov-accent hover:bg-gov-darkGold text-gov-navy px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]">
+                            class="bg-gov-accent hover:bg-gov-darkGold text-gov-navy px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-gov-navy">
                             <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
                             <span>Fill Sample Data</span>
                         </button>
                         <button type="button" id="reset-form-btn"
-                            class="bg-white/10 hover:bg-white/20 text-white border border-white/25 px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]">
+                            class="bg-white/10 hover:bg-white/20 text-white border border-white/25 px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-gov-navy">
                             <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
                             <span>Reset Form</span>
                         </button>
@@ -218,14 +281,14 @@
                                 </div>
 
                                 <input type="file" id="photoInput" accept="image/*" class="hidden">
-                                <div class="flex items-center gap-2">
-                                    <label for="photoInput"
-                                        class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-gov-navy px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer transition inline-flex items-center gap-1.5 whitespace-nowrap">
+                                <div class="no-print flex items-center gap-2">
+                                    <label for="photoInput" tabindex="0"
+                                        class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-gov-navy px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer transition inline-flex items-center gap-1.5 whitespace-nowrap min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">
                                         <i class="fa-solid fa-upload" aria-hidden="true"></i>
                                         <span id="choose-photo-label">Choose Photo</span>
                                     </label>
                                     <button type="button" id="remove-photo-btn"
-                                        class="hidden text-xs font-semibold text-red-700 hover:bg-red-50 border border-red-200 px-3 py-2 rounded-lg cursor-pointer transition whitespace-nowrap">
+                                        class="hidden text-xs font-semibold text-red-700 hover:bg-red-50 border border-red-200 px-3 py-2 rounded-lg cursor-pointer transition whitespace-nowrap min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600">
                                         Remove
                                     </button>
                                 </div>
@@ -381,12 +444,12 @@
                     </section>
 
                     <!-- Submit Footer -->
-                    <div class="pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+                    <div class="no-print pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
                         <p class="text-xs text-slate-500">
                             Original photo files are preserved without resizing or compression. Output appears below without leaving this page.
                         </p>
                         <button type="submit" id="submit-btn"
-                            class="bg-gov-navy hover:bg-gov-blue disabled:opacity-65 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]">
+                            class="bg-gov-navy hover:bg-gov-blue disabled:opacity-65 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2">
                             <i id="submit-icon" class="fa-solid fa-qrcode text-gov-accent" aria-hidden="true"></i>
                             <span id="submit-label">Generate Record &amp; Shareable Link</span>
                         </button>
@@ -412,7 +475,7 @@
                     </div>
 
                     <button type="button" id="new-entry-btn"
-                        class="bg-white text-gov-navy hover:bg-slate-100 px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]">
+                        class="no-print bg-white text-gov-navy hover:bg-slate-100 px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-900">
                         <i class="fa-solid fa-plus text-gov-blue" aria-hidden="true"></i>
                         <span>New Entry</span>
                     </button>
@@ -434,15 +497,15 @@
                             <a id="output-photo-url" href="#" target="_blank" rel="noopener" class="font-mono text-gov-blue hover:underline break-all ml-1"></a>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <div class="no-print flex flex-wrap items-center gap-3 pt-1">
                             <button type="button" id="copy-link-btn"
-                                class="bg-gov-navy hover:bg-gov-blue text-white px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[42px]">
+                                class="bg-gov-navy hover:bg-gov-blue text-white px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[42px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2">
                                 <i class="fa-solid fa-link text-gov-accent" aria-hidden="true"></i>
                                 <span id="copy-link-label">Copy Link</span>
                             </button>
 
                             <a id="open-confirmation-link" href="https://digitalvisaconfirmation.vercel.app" target="_blank" rel="noopener"
-                                class="bg-white hover:bg-slate-50 text-gov-navy border border-slate-300 px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition whitespace-nowrap shrink-0 min-h-[42px]">
+                                class="bg-white hover:bg-slate-50 text-gov-navy border border-slate-300 px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition whitespace-nowrap shrink-0 min-h-[42px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2">
                                 <i class="fa-solid fa-arrow-up-right-from-square text-gov-blue" aria-hidden="true"></i>
                                 <span>Open Confirmation in New Tab</span>
                             </a>
@@ -459,19 +522,85 @@
                             Scan to open confirmation
                         </span>
                         <button type="button" id="download-qr-btn" disabled
-                            class="mt-3 bg-white hover:bg-slate-100 border border-slate-300 text-gov-navy px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 min-h-[40px]">
+                            class="no-print mt-3 bg-white hover:bg-slate-100 border border-slate-300 text-gov-navy px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2">
                             <i class="fa-solid fa-download text-gov-blue" aria-hidden="true"></i>
                             <span>Download QR PNG</span>
                         </button>
                     </div>
                 </div>
             </section>
-        </div>
 
+            <!-- Recent Issued Records Registry Panel -->
+            <section id="recent-records-panel" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden" aria-labelledby="recent-records-heading">
+                <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/70">
+                    <div class="min-w-0">
+                        <h2 id="recent-records-heading" class="text-base sm:text-lg font-serif font-bold text-gov-navy">
+                            Recent Issued Records
+                        </h2>
+                        <p id="records-count-label" class="text-xs text-slate-500 mt-0.5 tabular-nums">
+                            Showing 0 of 0 recent record(s)
+                        </p>
+                    </div>
+
+                    <div class="no-print flex flex-col xs:flex-row sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+                        <div class="relative flex-1 sm:w-72">
+                            <label for="records-search-input" class="sr-only">Search recent issued records</label>
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+                            <input type="text" id="records-search-input" placeholder="Search name, passport, ID, destination..."
+                                class="w-full pl-9 pr-9 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue focus:border-gov-blue min-h-[40px]">
+                            <button type="button" id="clear-records-search-btn" aria-label="Clear search"
+                                class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">
+                                <span aria-hidden="true" class="text-base leading-none">&times;</span>
+                            </button>
+                        </div>
+
+                        <button type="button" id="refresh-records-btn"
+                            class="bg-white hover:bg-slate-100 border border-slate-300 text-gov-navy px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                            <i id="refresh-records-icon" class="fa-solid fa-arrows-rotate text-gov-blue" aria-hidden="true"></i>
+                            <span>Refresh List</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Error Banner for Records -->
+                <div id="records-error" role="alert" class="hidden m-5 bg-red-50 border border-red-200 text-red-900 text-xs sm:text-sm font-medium px-4 py-3 rounded-lg"></div>
+
+                <!-- Loading Indicator -->
+                <div id="records-loading" class="hidden px-6 py-10 text-center text-slate-500">
+                    <i class="fa-solid fa-spinner fa-spin text-xl text-gov-blue mb-2" aria-hidden="true"></i>
+                    <p class="text-xs sm:text-sm font-medium">Loading recent issued records...</p>
+                </div>
+
+                <!-- Empty State -->
+                <div id="records-empty" class="hidden px-6 py-10 text-center">
+                    <p id="records-empty-message" class="text-sm font-medium text-slate-600">No issued visa records found yet.</p>
+                    <button type="button" id="records-empty-clear-btn" class="no-print hidden mt-3 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-gov-navy px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer min-h-[40px]">
+                        Clear Search Filter
+                    </button>
+                </div>
+
+                <!-- Responsive Horizontal-Scrolling Table -->
+                <div id="records-table-wrap" class="hidden overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[760px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                <th scope="col" class="py-3 px-5">Applicant</th>
+                                <th scope="col" class="py-3 px-4">Passport &amp; ID</th>
+                                <th scope="col" class="py-3 px-4">Destination &amp; Visa</th>
+                                <th scope="col" class="py-3 px-4">Created</th>
+                                <th scope="col" class="no-print py-3 px-5 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="records-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
     </main>
 
     <!-- Global Footer -->
-    <footer class="bg-gov-navy text-slate-400 text-xs py-6 mt-12 border-t-2 border-gov-accent">
+    <footer class="no-print bg-gov-navy text-slate-400 text-xs py-6 mt-12 border-t-2 border-gov-accent">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 text-center sm:text-left sm:flex sm:justify-between sm:items-center space-y-3 sm:space-y-0">
             <div>
                 <p class="text-white font-semibold">Department of Foreign Affairs &amp; Immigration Services</p>
@@ -521,101 +650,20 @@
         let currentGeneratedUrl = '';
         let copyTimer = null;
         let isSubmitting = false;
-        let isSigningIn = false;
 
-        function setAuthLoading(loading) {
-            const msg = document.getElementById('auth-loading-msg');
-            if (msg) {
-                msg.classList.toggle('hidden', !loading);
-            }
-        }
+        let activeUserId = null;
+        let recentRecords = [];
+        let isLoadingRecords = false;
+        const rowCopyTimers = new Map();
 
-        function showLoginError(message) {
-            const box = document.getElementById('login-error');
-            if (!box) return;
-            box.textContent = message;
-            box.classList.remove('hidden');
-        }
-
-        function hideLoginError() {
-            const box = document.getElementById('login-error');
-            if (!box) return;
-            box.textContent = '';
-            box.classList.add('hidden');
-        }
-
-        function setSigningInState(signingIn) {
-            isSigningIn = signingIn;
-            const btn = document.getElementById('login-submit-btn');
-            const icon = document.getElementById('login-submit-icon');
-            const label = document.getElementById('login-submit-label');
-            if (btn) btn.disabled = signingIn;
-            if (icon) {
-                icon.className = signingIn
-                    ? 'fa-solid fa-spinner fa-spin text-gov-accent'
-                    : 'fa-solid fa-right-to-bracket text-gov-accent';
-            }
-            if (label) {
-                label.textContent = signingIn ? 'Signing In...' : 'Sign In to Generator';
-            }
-        }
-
-        function applyAuthSession(session) {
-            const loginGate = document.getElementById('admin-login-gate');
-            const protectedWrap = document.getElementById('protected-generator-wrap');
-            const sessionBar = document.getElementById('admin-session-bar');
-            const emailDisplay = document.getElementById('admin-email-display');
-            const passwordInput = document.getElementById('adminPassword');
-
-            setAuthLoading(false);
-
-            if (session && session.user) {
-                if (loginGate) loginGate.classList.add('hidden');
-                if (protectedWrap) protectedWrap.classList.remove('hidden');
-                if (sessionBar) {
-                    sessionBar.classList.remove('hidden');
-                    sessionBar.classList.add('flex');
-                }
-                if (emailDisplay) emailDisplay.textContent = session.user.email || 'Admin';
-                hideLoginError();
-            } else {
-                clearAllEntries();
-                if (protectedWrap) protectedWrap.classList.add('hidden');
-                if (loginGate) loginGate.classList.remove('hidden');
-                if (sessionBar) {
-                    sessionBar.classList.add('hidden');
-                    sessionBar.classList.remove('flex');
-                }
-                if (emailDisplay) emailDisplay.textContent = '';
-                if (passwordInput) passwordInput.value = '';
-            }
-        }
-
-        async function initAdminAuth() {
-            if (!supabaseClient || !supabaseClient.auth) {
-                setAuthLoading(false);
-                showLoginError('Authentication service failed to initialize. Please refresh and try again.');
-                return;
-            }
-
-            try {
-                const { data, error } = await supabaseClient.auth.getSession();
-                if (error) {
-                    setAuthLoading(false);
-                    showLoginError(error.message || 'Unable to verify session.');
-                    applyAuthSession(null);
-                } else {
-                    applyAuthSession(data ? data.session : null);
-                }
-            } catch (err) {
-                setAuthLoading(false);
-                showLoginError('Unable to check sign-in status.');
-                applyAuthSession(null);
-            }
-
-            supabaseClient.auth.onAuthStateChange(function (_event, session) {
-                applyAuthSession(session);
-            });
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return '';
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
         function formatFileSize(bytes) {
@@ -623,6 +671,23 @@
             if (bytes < 1024) return bytes + ' B';
             if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
             return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        function formatCreatedAt(rawDate) {
+            if (!rawDate) return '---';
+            const parsed = new Date(rawDate);
+            if (Number.isNaN(parsed.getTime())) return String(rawDate);
+            try {
+                return new Intl.DateTimeFormat('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }).format(parsed);
+            } catch (err) {
+                return parsed.toISOString().slice(0, 16).replace('T', ' ');
+            }
         }
 
         function generateRecordId() {
@@ -640,6 +705,33 @@
                 }
             }
             return 'rec_' + suffix;
+        }
+
+        function buildConfirmationUrl(recordId) {
+            return CONFIRMATION_BASE_URL + '?id=' + encodeURIComponent(recordId);
+        }
+
+        function parsePayload(rawPayload) {
+            if (!rawPayload) return {};
+            if (typeof rawPayload === 'string') {
+                try {
+                    const parsed = JSON.parse(rawPayload);
+                    return (parsed && typeof parsed === 'object') ? parsed : {};
+                } catch (err) {
+                    return {};
+                }
+            }
+            return (typeof rawPayload === 'object') ? rawPayload : {};
+        }
+
+        function pickPayloadValue(payload, keys) {
+            for (let i = 0; i < keys.length; i++) {
+                const val = payload[keys[i]];
+                if (val !== undefined && val !== null && String(val).trim() !== '') {
+                    return String(val).trim();
+                }
+            }
+            return '';
         }
 
         function setPhotoState(file) {
@@ -725,7 +817,8 @@
                 const el = document.getElementById(id);
                 if (el) el.value = '';
             });
-            document.getElementById('photoInput').value = '';
+            const photoInput = document.getElementById('photoInput');
+            if (photoInput) photoInput.value = '';
             setPhotoState(null);
             hideFormError();
         }
@@ -746,6 +839,33 @@
             const errorBox = document.getElementById('form-error');
             errorBox.textContent = '';
             errorBox.classList.add('hidden');
+        }
+
+        function showLoginError(message) {
+            const box = document.getElementById('login-error');
+            box.textContent = message;
+            box.classList.remove('hidden');
+        }
+
+        function hideLoginError() {
+            const box = document.getElementById('login-error');
+            box.textContent = '';
+            box.classList.add('hidden');
+        }
+
+        function setLoginSubmittingState(submitting) {
+            const btn = document.getElementById('admin-login-btn');
+            const icon = document.getElementById('admin-login-icon');
+            const label = document.getElementById('admin-login-label');
+
+            btn.disabled = submitting;
+            if (submitting) {
+                icon.className = 'fa-solid fa-spinner fa-spin text-gov-accent';
+                label.textContent = 'Signing In...';
+            } else {
+                icon.className = 'fa-solid fa-right-to-bracket text-gov-accent';
+                label.textContent = 'Sign In to Generator';
+            }
         }
 
         function setSubmittingState(submitting) {
@@ -842,21 +962,6 @@
             }
         }
 
-        function showCopiedFeedback() {
-            const label = document.getElementById('copy-link-label');
-            const btn = document.getElementById('copy-link-btn');
-            if (!label || !btn) return;
-
-            if (copyTimer) clearTimeout(copyTimer);
-            label.textContent = 'Copied!';
-            btn.classList.add('bg-emerald-700', 'hover:bg-emerald-800');
-
-            copyTimer = setTimeout(function () {
-                label.textContent = 'Copy Link';
-                btn.classList.remove('bg-emerald-700', 'hover:bg-emerald-800');
-            }, 2500);
-        }
-
         function fallbackCopyText(text) {
             const textarea = document.createElement('textarea');
             textarea.value = text;
@@ -872,27 +977,322 @@
             }
         }
 
-        document.getElementById('admin-login-form').addEventListener('submit', async function (e) {
-            e.preventDefault();
-            if (isSigningIn) return;
+        function copyTextToClipboard(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                return navigator.clipboard.writeText(text).catch(function () {
+                    fallbackCopyText(text);
+                });
+            }
+            fallbackCopyText(text);
+            return Promise.resolve();
+        }
 
-            if (!supabaseClient || !supabaseClient.auth) {
-                showLoginError('Authentication client failed to initialize.');
+        function showCopiedFeedback() {
+            const label = document.getElementById('copy-link-label');
+            const btn = document.getElementById('copy-link-btn');
+            if (!label || !btn) return;
+
+            if (copyTimer) clearTimeout(copyTimer);
+            label.textContent = 'Copied!';
+            btn.classList.add('bg-emerald-700', 'hover:bg-emerald-800');
+
+            copyTimer = setTimeout(function () {
+                label.textContent = 'Copy Link';
+                btn.classList.remove('bg-emerald-700', 'hover:bg-emerald-800');
+            }, 2500);
+        }
+
+        function extractRecordSummary(record) {
+            const payload = parsePayload(record && record.payload);
+            const id = record && record.id ? String(record.id) : '';
+            const fullName = pickPayloadValue(payload, ['fullName', 'full_name', 'name']) || 'Unnamed Applicant';
+            const passportNumber = pickPayloadValue(payload, ['passportNumber', 'passport_number', 'passport']) || '---';
+            const destination = pickPayloadValue(payload, ['destination', 'travelDestination', 'country']) || '---';
+            const visaType = pickPayloadValue(payload, ['visaType', 'visa_type']) || '---';
+            const visaNumber = pickPayloadValue(payload, ['visaNumber', 'visa_number']);
+            const refCode = pickPayloadValue(payload, ['refCode', 'ref_code']);
+            const hasPhoto = Boolean(record && record.photo_url && String(record.photo_url).trim() !== '');
+            const createdAt = formatCreatedAt(record && record.created_at);
+
+            return {
+                id: id,
+                fullName: fullName,
+                passportNumber: passportNumber,
+                destination: destination,
+                visaType: visaType,
+                visaNumber: visaNumber,
+                refCode: refCode,
+                hasPhoto: hasPhoto,
+                createdAt: createdAt,
+                shareUrl: buildConfirmationUrl(id)
+            };
+        }
+
+        function filterRecords(records, query) {
+            const needle = (query || '').trim().toLowerCase();
+            if (!needle) return records;
+
+            return records.filter(function (record) {
+                const summary = extractRecordSummary(record);
+                const haystack = [
+                    summary.id,
+                    summary.fullName,
+                    summary.passportNumber,
+                    summary.destination,
+                    summary.visaType,
+                    summary.visaNumber,
+                    summary.refCode
+                ].join(' ').toLowerCase();
+                return haystack.indexOf(needle) !== -1;
+            });
+        }
+
+        function renderRecentRecords() {
+            const searchInput = document.getElementById('records-search-input');
+            const clearSearchBtn = document.getElementById('clear-records-search-btn');
+            const countLabel = document.getElementById('records-count-label');
+            const emptyState = document.getElementById('records-empty');
+            const emptyMessage = document.getElementById('records-empty-message');
+            const emptyClearBtn = document.getElementById('records-empty-clear-btn');
+            const tableWrap = document.getElementById('records-table-wrap');
+            const tbody = document.getElementById('records-table-body');
+            const loadingEl = document.getElementById('records-loading');
+
+            loadingEl.classList.add('hidden');
+
+            const query = searchInput ? searchInput.value : '';
+            if (clearSearchBtn) {
+                if (query.trim().length > 0) {
+                    clearSearchBtn.classList.remove('hidden');
+                    clearSearchBtn.classList.add('flex');
+                } else {
+                    clearSearchBtn.classList.add('hidden');
+                    clearSearchBtn.classList.remove('flex');
+                }
+            }
+
+            const totalCount = recentRecords.length;
+            const filtered = filterRecords(recentRecords, query);
+            const shownCount = filtered.length;
+
+            if (countLabel) {
+                countLabel.textContent = 'Showing ' + shownCount + ' of ' + totalCount + ' recent record(s)';
+            }
+
+            if (shownCount === 0) {
+                tbody.innerHTML = '';
+                tableWrap.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+
+                if (totalCount === 0) {
+                    emptyMessage.textContent = 'No issued visa records found yet.';
+                    emptyClearBtn.classList.add('hidden');
+                } else {
+                    emptyMessage.textContent = 'No records match "' + query.trim() + '".';
+                    emptyClearBtn.classList.remove('hidden');
+                }
                 return;
             }
 
-            const emailInput = document.getElementById('adminEmail');
-            const passwordInput = document.getElementById('adminPassword');
-            const email = emailInput ? emailInput.value.trim() : '';
-            const password = passwordInput ? passwordInput.value : '';
+            emptyState.classList.add('hidden');
+            emptyClearBtn.classList.add('hidden');
+            tableWrap.classList.remove('hidden');
+
+            const rowsHtml = filtered.map(function (record) {
+                const item = extractRecordSummary(record);
+                const photoText = item.hasPhoto ? 'Photo attached' : 'No photo';
+                const photoTextClass = item.hasPhoto ? 'text-emerald-700' : 'text-slate-400';
+
+                return (
+                    '<tr class="hover:bg-slate-50/80 transition-colors">' +
+                        '<td class="py-3.5 px-5 align-top">' +
+                            '<div class="font-semibold text-gov-navy">' + escapeHtml(item.fullName) + '</div>' +
+                            '<div class="text-[11px] font-medium mt-0.5 ' + photoTextClass + '">' + escapeHtml(photoText) + '</div>' +
+                        '</td>' +
+                        '<td class="py-3.5 px-4 align-top">' +
+                            '<div class="font-mono font-medium text-slate-900 tabular-nums">' + escapeHtml(item.passportNumber) + '</div>' +
+                            '<div class="font-mono text-[11px] text-slate-500 mt-0.5 tabular-nums">' + escapeHtml(item.id) + '</div>' +
+                        '</td>' +
+                        '<td class="py-3.5 px-4 align-top">' +
+                            '<div class="font-medium text-slate-800">' + escapeHtml(item.destination) + '</div>' +
+                            '<div class="text-[11px] text-slate-500 mt-0.5">' + escapeHtml(item.visaType) + '</div>' +
+                        '</td>' +
+                        '<td class="py-3.5 px-4 align-top font-mono text-xs text-slate-600 whitespace-nowrap tabular-nums">' +
+                            escapeHtml(item.createdAt) +
+                        '</td>' +
+                        '<td class="no-print py-3.5 px-5 align-top text-right whitespace-nowrap">' +
+                            '<div class="inline-flex items-center justify-end gap-2">' +
+                                '<button type="button" data-copy-url="' + escapeHtml(item.shareUrl) + '" data-record-id="' + escapeHtml(item.id) + '" ' +
+                                    'class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-gov-navy px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">' +
+                                    '<i class="fa-regular fa-copy text-gov-blue" aria-hidden="true"></i>' +
+                                    '<span>Copy</span>' +
+                                '</button>' +
+                                '<a href="' + escapeHtml(item.shareUrl) + '" target="_blank" rel="noopener" ' +
+                                    'class="bg-gov-navy hover:bg-gov-blue text-white px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">' +
+                                    '<span>Open</span>' +
+                                    '<i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-gov-accent" aria-hidden="true"></i>' +
+                                '</a>' +
+                            '</div>' +
+                        '</td>' +
+                    '</tr>'
+                );
+            }).join('');
+
+            tbody.innerHTML = rowsHtml;
+        }
+
+        function showRecordsError(message) {
+            const box = document.getElementById('records-error');
+            box.textContent = message;
+            box.classList.remove('hidden');
+        }
+
+        function hideRecordsError() {
+            const box = document.getElementById('records-error');
+            box.textContent = '';
+            box.classList.add('hidden');
+        }
+
+        function setRecordsLoadingState(loading) {
+            isLoadingRecords = loading;
+            const refreshBtn = document.getElementById('refresh-records-btn');
+            const refreshIcon = document.getElementById('refresh-records-icon');
+            const loadingEl = document.getElementById('records-loading');
+            const tableWrap = document.getElementById('records-table-wrap');
+            const emptyState = document.getElementById('records-empty');
+
+            if (refreshBtn) refreshBtn.disabled = loading;
+            if (refreshIcon) {
+                refreshIcon.className = loading
+                    ? 'fa-solid fa-arrows-rotate fa-spin text-gov-blue'
+                    : 'fa-solid fa-arrows-rotate text-gov-blue';
+            }
+
+            if (loading) {
+                if (loadingEl) loadingEl.classList.remove('hidden');
+                if (tableWrap) tableWrap.classList.add('hidden');
+                if (emptyState) emptyState.classList.add('hidden');
+            } else {
+                if (loadingEl) loadingEl.classList.add('hidden');
+            }
+        }
+
+        async function loadRecentRecords() {
+            if (!supabaseClient || !activeUserId || isLoadingRecords) return;
+
+            hideRecordsError();
+            setRecordsLoadingState(true);
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('records')
+                    .select('id, photo_url, payload, created_at')
+                    .order('created_at', { ascending: false })
+                    .limit(25);
+
+                if (error) {
+                    throw new Error('Could not load recent records: ' + error.message);
+                }
+
+                recentRecords = Array.isArray(data) ? data : [];
+                renderRecentRecords();
+            } catch (err) {
+                showRecordsError(err && err.message ? err.message : 'Unable to fetch recent issued records.');
+                renderRecentRecords();
+            } finally {
+                setRecordsLoadingState(false);
+            }
+        }
+
+        function applySessionUi(session) {
+            const loadingState = document.getElementById('auth-loading-state');
+            const loginGate = document.getElementById('admin-login-gate');
+            const protectedWrap = document.getElementById('protected-generator-wrap');
+            const sessionBar = document.getElementById('admin-session-bar');
+            const sessionEmail = document.getElementById('admin-session-email');
+
+            loadingState.classList.add('hidden');
+
+            if (session && session.user) {
+                const nextUserId = session.user.id;
+                const isNewSignIn = activeUserId !== nextUserId;
+                activeUserId = nextUserId;
+
+                if (sessionEmail) {
+                    sessionEmail.textContent = session.user.email || 'Authorized Admin';
+                }
+                hideLoginError();
+                loginGate.classList.add('hidden');
+                sessionBar.classList.remove('hidden');
+                protectedWrap.classList.remove('hidden');
+
+                if (isNewSignIn) {
+                    loadRecentRecords();
+                }
+            } else {
+                activeUserId = null;
+                recentRecords = [];
+                rowCopyTimers.forEach(function (timerId) {
+                    clearTimeout(timerId);
+                });
+                rowCopyTimers.clear();
+
+                clearAllEntries();
+                const searchInput = document.getElementById('records-search-input');
+                if (searchInput) searchInput.value = '';
+                hideRecordsError();
+                renderRecentRecords();
+
+                if (sessionEmail) sessionEmail.textContent = '---';
+                sessionBar.classList.add('hidden');
+                protectedWrap.classList.add('hidden');
+                loginGate.classList.remove('hidden');
+            }
+        }
+
+        async function initializeAuth() {
+            if (!supabaseClient) {
+                document.getElementById('auth-loading-state').classList.add('hidden');
+                document.getElementById('admin-login-gate').classList.remove('hidden');
+                showLoginError('Supabase client failed to initialize. Verify network access to the Supabase JS CDN.');
+                return;
+            }
+
+            try {
+                const { data, error } = await supabaseClient.auth.getSession();
+                if (error) {
+                    applySessionUi(null);
+                    showLoginError('Session check failed: ' + error.message);
+                } else {
+                    applySessionUi(data ? data.session : null);
+                }
+            } catch (err) {
+                applySessionUi(null);
+                showLoginError('Unable to verify current session.');
+            }
+
+            supabaseClient.auth.onAuthStateChange(function (_event, session) {
+                applySessionUi(session);
+            });
+        }
+
+        document.getElementById('admin-login-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (!supabaseClient) {
+                showLoginError('Supabase client is unavailable.');
+                return;
+            }
+
+            const email = document.getElementById('admin-email').value.trim();
+            const password = document.getElementById('admin-password').value;
 
             if (!email || !password) {
-                showLoginError('Please enter both your admin email and password.');
+                showLoginError('Please enter both your officer email address and password.');
                 return;
             }
 
             hideLoginError();
-            setSigningInState(true);
+            setLoginSubmittingState(true);
 
             try {
                 const { data, error } = await supabaseClient.auth.signInWithPassword({
@@ -901,23 +1301,32 @@
                 });
 
                 if (error) {
-                    showLoginError(error.message || 'Invalid email or password.');
-                } else if (data && data.session) {
-                    applyAuthSession(data.session);
+                    throw new Error(error.message);
+                }
+
+                document.getElementById('admin-password').value = '';
+                if (data && data.session) {
+                    applySessionUi(data.session);
                 }
             } catch (err) {
-                showLoginError(err && err.message ? err.message : 'Sign-in failed. Please try again.');
+                showLoginError(err && err.message ? err.message : 'Sign-in failed. Please verify your credentials.');
             } finally {
-                setSigningInState(false);
+                setLoginSubmittingState(false);
             }
         });
 
-        document.getElementById('sign-out-btn').addEventListener('click', async function () {
-            if (!supabaseClient || !supabaseClient.auth) return;
+        document.getElementById('admin-signout-btn').addEventListener('click', async function () {
+            const signOutBtn = document.getElementById('admin-signout-btn');
+            if (!supabaseClient) return;
+
+            signOutBtn.disabled = true;
             try {
                 await supabaseClient.auth.signOut();
+            } catch (err) {
+                console.warn('Sign out error:', err);
             } finally {
-                applyAuthSession(null);
+                applySessionUi(null);
+                signOutBtn.disabled = false;
             }
         });
 
@@ -934,6 +1343,16 @@
             hideFormError();
             setPhotoState(file);
         });
+
+        const photoLabelBtn = document.querySelector('label[for="photoInput"][tabindex="0"]');
+        if (photoLabelBtn) {
+            photoLabelBtn.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    document.getElementById('photoInput').click();
+                }
+            });
+        }
 
         document.getElementById('remove-photo-btn').addEventListener('click', function () {
             document.getElementById('photoInput').value = '';
@@ -958,18 +1377,57 @@
 
         document.getElementById('copy-link-btn').addEventListener('click', function () {
             if (!currentGeneratedUrl) return;
+            copyTextToClipboard(currentGeneratedUrl).then(showCopiedFeedback);
+        });
 
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(currentGeneratedUrl).then(function () {
-                    showCopiedFeedback();
-                }).catch(function () {
-                    fallbackCopyText(currentGeneratedUrl);
-                    showCopiedFeedback();
-                });
-            } else {
-                fallbackCopyText(currentGeneratedUrl);
-                showCopiedFeedback();
-            }
+        document.getElementById('refresh-records-btn').addEventListener('click', function () {
+            loadRecentRecords();
+        });
+
+        document.getElementById('records-search-input').addEventListener('input', function () {
+            renderRecentRecords();
+        });
+
+        document.getElementById('clear-records-search-btn').addEventListener('click', function () {
+            const input = document.getElementById('records-search-input');
+            input.value = '';
+            renderRecentRecords();
+            input.focus();
+        });
+
+        document.getElementById('records-empty-clear-btn').addEventListener('click', function () {
+            const input = document.getElementById('records-search-input');
+            input.value = '';
+            renderRecentRecords();
+            input.focus();
+        });
+
+        document.getElementById('records-table-body').addEventListener('click', function (e) {
+            const copyBtn = e.target.closest('button[data-copy-url]');
+            if (!copyBtn) return;
+
+            const url = copyBtn.getAttribute('data-copy-url');
+            const recId = copyBtn.getAttribute('data-record-id') || url;
+            if (!url) return;
+
+            copyTextToClipboard(url).then(function () {
+                if (rowCopyTimers.has(recId)) {
+                    clearTimeout(rowCopyTimers.get(recId));
+                }
+
+                copyBtn.innerHTML = '<i class="fa-solid fa-check text-emerald-100" aria-hidden="true"></i><span>Copied</span>';
+                copyBtn.className = 'bg-emerald-700 hover:bg-emerald-800 border border-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
+
+                const timerId = setTimeout(function () {
+                    rowCopyTimers.delete(recId);
+                    if (document.body.contains(copyBtn)) {
+                        copyBtn.innerHTML = '<i class="fa-regular fa-copy text-gov-blue" aria-hidden="true"></i><span>Copy</span>';
+                        copyBtn.className = 'bg-slate-100 hover:bg-slate-200 border border-slate-300 text-gov-navy px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue';
+                    }
+                }, 2000);
+
+                rowCopyTimers.set(recId, timerId);
+            });
         });
 
         document.getElementById('visa-generator-form').addEventListener('submit', async function (e) {
@@ -981,10 +1439,8 @@
                 return;
             }
 
-            const { data: sessionData } = await supabaseClient.auth.getSession();
-            if (!sessionData || !sessionData.session) {
-                applyAuthSession(null);
-                showLoginError('Your session expired. Please sign in again.');
+            if (!activeUserId) {
+                showFormError('Your officer session is not active. Please sign in again.');
                 return;
             }
 
@@ -1002,7 +1458,7 @@
                 let photoUrl = null;
 
                 if (selectedPhotoFile) {
-                    const safeFileName = (selectedPhotoFile.name || 'photo').replace(/[\/]+/g, '_');
+                    const safeFileName = (selectedPhotoFile.name || 'photo').replace(/[\\/]+/g, '_');
                     const storagePath = id + '/' + safeFileName;
 
                     const uploadResult = await supabaseClient.storage
@@ -1037,7 +1493,20 @@
                     throw new Error('Failed to save record: ' + insertResult.error.message);
                 }
 
-                const shareUrl = CONFIRMATION_BASE_URL + '?id=' + encodeURIComponent(id);
+                const newRecordEntry = {
+                    id: id,
+                    photo_url: photoUrl,
+                    payload: collected.formFields,
+                    created_at: new Date().toISOString()
+                };
+                recentRecords = [newRecordEntry].concat(
+                    recentRecords.filter(function (item) {
+                        return item.id !== id;
+                    })
+                ).slice(0, 25);
+                renderRecentRecords();
+
+                const shareUrl = buildConfirmationUrl(id);
                 currentRecordId = id;
                 currentGeneratedUrl = shareUrl;
 
@@ -1075,7 +1544,7 @@
             }
         });
 
-        document.addEventListener('DOMContentLoaded', initAdminAuth);
+        document.addEventListener('DOMContentLoaded', initializeAuth);
     </script>
 </body>
 </html>
