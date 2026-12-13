@@ -1,0 +1,2924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visa Generator — Country Template Engine | e-Visa Authority</title>
+    <meta name="description" content="Official Multi-Country Electronic Visa Template Engine with Live Arabic Translation and High-DPI PDF Export" />
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- QR Code Generator -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- JsBarcode (Code 128 for UAE) -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    <!-- html2pdf.js for High-DPI PDF Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Supabase JS v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        gov: {
+                            navy: '#0b2545',
+                            blue: '#134074',
+                            light: '#8da9c4',
+                            accent: '#c59b27',
+                            bg: '#f4f6f9',
+                            darkGold: '#997415'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+                        serif: ['"Source Serif 4"', 'Georgia', 'Cambria', 'serif'],
+                        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                        arabic: ['"Noto Sans Arabic"', '"Cairo"', 'Tahoma', 'Arial', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .font-ar {
+            font-family: "Noto Sans Arabic", "Cairo", Tahoma, Arial, sans-serif;
+            unicode-bidi: isolate;
+        }
+
+        [dir="rtl"],
+        [dir="ltr"] {
+            unicode-bidi: isolate;
+        }
+
+        /* Responsive scaled viewport container for A4 document sheet */
+        #sheet-scale-viewport {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: visible;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        #sheet-scale-stage {
+            transform-origin: top center;
+            flex-shrink: 0;
+        }
+
+        #visa-sheet {
+            width: 794px;
+            min-height: 1123px;
+            background-color: #ffffff;
+            color: #111827;
+            position: relative;
+            box-sizing: border-box;
+            opacity: 1;
+            visibility: visible;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: geometricPrecision;
+        }
+
+        #visa-sheet.sheet-portrait {
+            width: 794px;
+            min-height: 1123px;
+            height: 1123px;
+        }
+
+        #visa-sheet.sheet-landscape {
+            width: 1123px;
+            min-height: 794px;
+            height: 794px;
+        }
+
+        /* Oman QR sizing */
+        #oman-qr svg,
+        #oman-qr canvas,
+        #oman-qr img {
+            width: 82px !important;
+            height: 82px !important;
+            display: block;
+        }
+
+        /* Kuwait Card Guilloche & Watermark */
+        .kuwait-guilloche {
+            background-color: #f3f7fa;
+            background-image:
+                radial-gradient(circle at 20% 25%, rgba(92, 134, 168, 0.10) 1px, transparent 1px),
+                radial-gradient(circle at 75% 65%, rgba(74, 118, 152, 0.10) 1px, transparent 1px),
+                repeating-linear-gradient(45deg, rgba(120, 158, 188, 0.045) 0px, rgba(120, 158, 188, 0.045) 2px, transparent 2px, transparent 7px),
+                repeating-linear-gradient(-45deg, rgba(120, 158, 188, 0.045) 0px, rgba(120, 158, 188, 0.045) 2px, transparent 2px, transparent 7px);
+            background-size: 10px 10px, 12px 12px, 14px 14px, 14px 14px;
+        }
+
+        #kuwait-card-qr svg,
+        #kuwait-card-qr canvas,
+        #kuwait-card-qr img {
+            width: 84px !important;
+            height: 84px !important;
+            display: block;
+        }
+
+        #kuwait-inst-qr svg,
+        #kuwait-inst-qr canvas,
+        #kuwait-inst-qr img {
+            width: 68px !important;
+            height: 68px !important;
+            display: block;
+        }
+
+        /* Vector Print isolation (100% scale, crisp selectable text & SVGs) */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            html, body {
+                width: 100% !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                -webkit-font-smoothing: antialiased !important;
+                text-rendering: geometricPrecision !important;
+            }
+            main {
+                max-width: none !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            #protected-workspace,
+            #studio-layout {
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #preview-panel,
+            #preview-frame {
+                border: none !important;
+                border-radius: 0 !important;
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+                width: 100% !important;
+            }
+            #sheet-scale-viewport {
+                overflow: visible !important;
+                display: flex !important;
+                justify-content: center !important;
+                align-items: flex-start !important;
+                width: 100% !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #sheet-scale-stage {
+                transform: none !important;
+                zoom: 1 !important;
+                width: auto !important;
+                height: auto !important;
+                margin: 0 auto !important;
+            }
+            #visa-sheet {
+                box-shadow: none !important;
+                margin: 0 auto !important;
+                background-color: #ffffff !important;
+                opacity: 1 !important;
+                visibility: visible !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            #visa-sheet.sheet-portrait {
+                width: 210mm !important;
+                min-height: 296.5mm !important;
+                max-height: 297mm !important;
+                height: 296.5mm !important;
+                overflow: hidden !important;
+            }
+            #visa-sheet.sheet-landscape {
+                width: 297mm !important;
+                min-height: 209.5mm !important;
+                max-height: 210mm !important;
+                height: 209.5mm !important;
+                overflow: hidden !important;
+            }
+        }
+    </style>
+    <style id="dynamic-page-orientation">
+        @page { size: A4 portrait; margin: 0; }
+    </style>
+</head>
+<body class="bg-gov-bg text-slate-800 font-sans antialiased min-h-screen flex flex-col justify-between">
+
+    <div class="no-print">
+        <!-- Official Top Bar -->
+        <div class="bg-gov-navy text-white text-xs py-2 px-4 border-b border-gov-accent/30">
+            <div class="max-w-[1440px] mx-auto flex flex-wrap justify-between items-center gap-2">
+                <div class="flex items-center gap-2.5 text-[11px]">
+                    <span class="text-gov-accent font-semibold tracking-wide uppercase">Official Government Portal</span>
+                    <span class="text-slate-400 hidden sm:inline" aria-hidden="true">·</span>
+                    <span class="hidden sm:inline text-slate-300">Ministry of Interior &amp; Border Protection</span>
+                </div>
+                <div class="text-slate-300 text-[11px] flex items-center gap-1.5">
+                    <i class="fa-solid fa-lock text-emerald-400 text-[10px]" aria-hidden="true"></i>
+                    <span>Multi-Country Template Engine</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Header -->
+        <header class="bg-white border-b border-slate-200">
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 flex-shrink-0 text-gov-navy flex items-center justify-center">
+                        <svg viewBox="0 0 100 100" class="w-full h-full fill-current" aria-hidden="true">
+                            <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="2" />
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#c59b27" stroke-width="1" stroke-dasharray="2,2" />
+                            <path d="M50 15 L60 35 L82 38 L66 54 L70 76 L50 65 L30 76 L34 54 L18 38 L40 35 Z" fill="#134074" opacity="0.15"/>
+                            <path d="M50 20 L53 28 L62 29 L55 35 L57 44 L50 39 L43 44 L45 35 L38 29 L47 28 Z" fill="#c59b27"/>
+                            <path d="M30 60 C40 50 60 50 70 60 C65 75 35 75 30 60 Z" fill="none" stroke="#0b2545" stroke-width="2"/>
+                            <text x="50" y="85" font-size="7" font-weight="bold" text-anchor="middle" fill="#0b2545" letter-spacing="1">E-VISA AUTHORITY</text>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-lg sm:text-2xl font-serif font-bold text-gov-navy leading-tight truncate">
+                            e-Visa &amp; Immigration Services Authority
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-600 font-medium truncate">
+                            Visa Generator — Country Template Engine
+                        </p>
+                    </div>
+                </div>
+
+                <nav aria-label="Primary navigation" class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <a href="./index.html"
+                        class="bg-slate-50 hover:bg-gov-navy hover:text-white hover:border-gov-navy border border-slate-300 text-gov-navy px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-2 transition whitespace-nowrap shrink-0 min-h-[40px] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2">
+                        <i class="fa-solid fa-arrow-left text-gov-blue group-hover:text-gov-accent transition-colors" aria-hidden="true"></i>
+                        <span>Record Generator</span>
+                    </a>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Admin Session Bar (Shown When Authenticated) -->
+        <div id="admin-session-bar" class="hidden bg-slate-50 border-b border-slate-200">
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex flex-wrap items-center gap-2 text-slate-600 min-w-0">
+                    <span class="font-semibold text-gov-navy">Authenticated Officer</span>
+                    <span aria-hidden="true" class="text-slate-400">·</span>
+                    <span id="admin-session-email" class="font-mono text-slate-700 truncate max-w-[260px] sm:max-w-sm">---</span>
+                </div>
+                <button type="button" id="admin-signout-btn"
+                    class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-right-from-bracket text-gov-blue" aria-hidden="true"></i>
+                    <span>Sign Out</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="max-w-[1440px] mx-auto px-4 py-6 sm:px-6 flex-grow w-full">
+
+        <!-- Auth Initialization State -->
+        <div id="auth-loading-state" class="no-print bg-white rounded-xl border border-slate-200 p-8 text-center max-w-md mx-auto my-8">
+            <i class="fa-solid fa-spinner fa-spin text-2xl text-gov-blue mb-3" aria-hidden="true"></i>
+            <p class="text-sm font-medium text-slate-600">Verifying officer session...</p>
+        </div>
+
+        <!-- Admin Sign-In Gate -->
+        <section id="admin-login-gate" class="no-print hidden max-w-md mx-auto my-6 sm:my-10 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden" aria-labelledby="login-gate-heading">
+            <div class="bg-gov-navy text-white px-6 py-5 border-b border-gov-accent/50">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-shield-halved text-xl text-gov-accent shrink-0" aria-hidden="true"></i>
+                    <div>
+                        <h2 id="login-gate-heading" class="text-lg font-serif font-bold tracking-wide">
+                            Authorized Officer Sign-In
+                        </h2>
+                        <p class="text-xs text-slate-300 mt-0.5">
+                            Sign in with your Supabase administrator credentials to access the Country Template Engine.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <form id="admin-login-form" class="p-6 space-y-5" novalidate>
+                <div id="login-error" role="alert" class="hidden bg-red-50 border border-red-200 text-red-900 text-xs sm:text-sm font-medium px-4 py-3 rounded-lg"></div>
+
+                <div>
+                    <label for="admin-email" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Officer Email Address
+                    </label>
+                    <input type="email" id="admin-email" name="email" autocomplete="email" required placeholder="officer@immigration.gov"
+                        class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue focus:border-gov-blue min-h-[42px]">
+                </div>
+
+                <div>
+                    <label for="admin-password" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Password
+                    </label>
+                    <input type="password" id="admin-password" name="password" autocomplete="current-password" required placeholder="Enter your password"
+                        class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue focus:border-gov-blue min-h-[42px]">
+                </div>
+
+                <button type="submit" id="admin-login-btn"
+                    class="w-full bg-gov-navy hover:bg-gov-blue disabled:opacity-65 disabled:cursor-not-allowed text-white px-5 py-3 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2">
+                    <i id="admin-login-icon" class="fa-solid fa-right-to-bracket text-gov-accent" aria-hidden="true"></i>
+                    <span id="admin-login-label">Sign In to Visa Generator</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- Protected Template Engine Workspace -->
+        <div id="protected-workspace" class="hidden">
+            <div id="studio-layout" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+                <!-- Left Panel: English-Only Form & Template Selector -->
+                <section class="no-print xl:col-span-5 bg-white rounded-xl border border-slate-200 overflow-hidden" aria-labelledby="engine-form-heading">
+                    <div class="bg-gov-navy text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-gov-accent/50">
+                        <div class="min-w-0">
+                            <h2 id="engine-form-heading" class="text-base font-serif font-bold tracking-wide">
+                                Country Template Engine
+                            </h2>
+                            <p class="text-xs text-slate-300 mt-0.5">
+                                Enter English details below; Arabic fields auto-translate live and can be refined inline.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button type="button" id="fill-sample-btn"
+                                class="bg-gov-accent hover:bg-gov-darkGold text-gov-navy px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                                <span>Fill Sample Data</span>
+                            </button>
+                            <button type="button" id="reset-form-btn"
+                                class="bg-white/10 hover:bg-white/20 text-white border border-white/25 px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                                <span>Blank Sheet</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <form id="template-engine-form" class="p-5 space-y-6" novalidate>
+                        <div id="studio-alert" role="status" class="hidden px-4 py-3 rounded-lg text-xs font-medium border"></div>
+
+                        <!-- Country / Visa Case Selector -->
+                        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label for="country-template-select" class="text-xs font-bold text-gov-navy uppercase tracking-wider">
+                                    Select Country / Visa Case
+                                </label>
+                                <button type="button" id="open-custom-case-btn"
+                                    class="text-xs font-semibold text-gov-blue hover:text-gov-navy inline-flex items-center gap-1 cursor-pointer whitespace-nowrap py-1 px-2 rounded hover:bg-slate-200/70 transition">
+                                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                    <span>Add Custom Country / Case</span>
+                                </button>
+                            </div>
+
+                            <select id="country-template-select"
+                                class="w-full px-3.5 py-2.5 text-sm font-semibold text-gov-navy bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue min-h-[42px]">
+                            </select>
+
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                                <span id="template-layout-meta">Portrait A4 (794 × 1123 px)</span>
+                                <div id="custom-case-actions" class="hidden items-center gap-2">
+                                    <button type="button" id="delete-custom-case-btn" class="text-red-700 hover:underline font-semibold cursor-pointer">
+                                        Remove Custom Case
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Photo Upload (Shown for Photo Templates) -->
+                        <div id="photo-upload-section" class="pb-5 border-b border-slate-200 flex items-start gap-4">
+                            <div class="w-24 h-30 bg-slate-50 border border-dashed border-slate-300 rounded-md overflow-hidden relative flex items-center justify-center shrink-0">
+                                <img id="form-photo-preview" src="" alt="Biometric photo preview" class="hidden w-full h-full object-cover">
+                                <div id="form-photo-placeholder" class="flex flex-col items-center text-slate-400 p-2 text-center">
+                                    <svg class="w-10 h-10 text-slate-400" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                    </svg>
+                                    <span class="text-[10px] mt-1">No Photo</span>
+                                </div>
+                            </div>
+                            <div class="flex-1 min-w-0 space-y-2">
+                                <span class="block text-xs font-semibold text-slate-700">Applicant Biometric Photo</span>
+                                <p class="text-[11px] text-slate-500">Original resolution preserved when uploaded to Supabase storage.</p>
+                                <input type="file" id="photoInput" accept="image/*" class="hidden">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <label for="photoInput" tabindex="0"
+                                        class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-gov-navy px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">
+                                        <i class="fa-solid fa-upload" aria-hidden="true"></i>
+                                        <span id="choose-photo-label">Choose Photo</span>
+                                    </label>
+                                    <button type="button" id="remove-photo-btn"
+                                        class="hidden text-xs font-semibold text-red-700 hover:bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg cursor-pointer transition whitespace-nowrap min-h-[36px]">
+                                        Remove
+                                    </button>
+                                </div>
+                                <p id="photo-file-meta" class="hidden text-[11px] text-slate-500 font-mono truncate"></p>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic English-Only Form Fields + Inline Live Arabic Preview -->
+                        <div id="dynamic-fields-container" class="space-y-4"></div>
+
+                        <!-- Optional Supabase Logging Action (No Public Share Links) -->
+                        <div class="pt-5 border-t border-slate-200 space-y-3">
+                            <button type="button" id="save-supabase-btn"
+                                class="w-full bg-white hover:bg-slate-50 border border-slate-300 text-gov-navy px-4 py-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap min-h-[42px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue disabled:opacity-60">
+                                <i id="save-supabase-icon" class="fa-solid fa-database text-gov-blue" aria-hidden="true"></i>
+                                <span id="save-supabase-label">Log Record &amp; Photo to Supabase</span>
+                            </button>
+                            <p class="text-[11px] text-slate-500 leading-relaxed">
+                                Saves the active template fields (`template_country`) and biometric photo to your officer Supabase registry without generating public share links.
+                            </p>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Right Panel: Real-Time A4 Document Preview & High-Res PDF Export -->
+                <section id="preview-panel" class="xl:col-span-7 space-y-4" aria-label="Live Visa Sheet Preview">
+                    <!-- Export Action Bar -->
+                    <div class="no-print bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-xs text-slate-600">
+                            <span class="font-semibold text-gov-navy" id="preview-title-indicator">Sultanate of Oman — 1A Employment</span>
+                            <span aria-hidden="true" class="mx-1.5 text-slate-400">·</span>
+                            <span class="font-mono tabular-nums" id="preview-dimensions-indicator">794×1123 A4</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="print-sheet-btn"
+                                title="Triggers browser Print-to-PDF vector engine with selectable text and zero pixelation"
+                                class="bg-gov-navy hover:bg-gov-blue disabled:opacity-65 text-white px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2">
+                                <i id="vector-btn-icon" class="fa-solid fa-file-pdf text-gov-accent" aria-hidden="true"></i>
+                                <span id="vector-btn-label">Save Vector PDF (Sharpest / Adobe Quality)</span>
+                            </button>
+                            <button type="button" id="download-pdf-btn"
+                                title="Direct lossless 3x PNG PDF download fallback"
+                                class="bg-white hover:bg-slate-50 border border-slate-300 text-gov-navy disabled:opacity-65 px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">
+                                <i id="pdf-btn-icon" class="fa-solid fa-download text-gov-blue" aria-hidden="true"></i>
+                                <span id="pdf-btn-label">Direct PNG-PDF (Fallback)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Scaled Preview Stage -->
+                    <div id="preview-frame" class="bg-[#e2e8f0] border border-[#cbd5e1] rounded-xl p-3 sm:p-5">
+                        <div id="sheet-scale-viewport">
+                            <div id="sheet-scale-stage">
+                                <div id="visa-sheet" class="sheet-portrait shadow-md"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Custom Country / Case Modal -->
+    <div id="custom-case-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="custom-case-title">
+        <div class="bg-white rounded-xl border border-slate-200 max-w-lg w-full overflow-hidden shadow-xl">
+            <div class="bg-gov-navy text-white px-5 py-4 flex items-center justify-between border-b border-gov-accent/50">
+                <h3 id="custom-case-title" class="text-base font-serif font-bold">Add Custom Country / Visa Case</h3>
+                <button type="button" id="close-custom-case-btn" aria-label="Close modal" class="text-slate-300 hover:text-white cursor-pointer px-2 py-1">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+            <form id="custom-case-form" class="p-5 space-y-4">
+                <div>
+                    <label for="custom-case-name" class="block text-xs font-semibold text-slate-700 mb-1">Preset Display Name</label>
+                    <input type="text" id="custom-case-name" required placeholder="e.g. Sultanate of Oman — Family Joining (2A)"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue min-h-[40px]">
+                </div>
+                <div>
+                    <label for="custom-case-base" class="block text-xs font-semibold text-slate-700 mb-1">Base Visual Template</label>
+                    <select id="custom-case-base" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-gov-blue min-h-[40px]">
+                        <option value="oman">Sultanate of Oman (Portrait A4)</option>
+                        <option value="kuwait">State of Kuwait (Portrait A4)</option>
+                        <option value="uae">United Arab Emirates (Portrait A4)</option>
+                        <option value="jordan">Hashemite Kingdom of Jordan (Landscape A4)</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="custom-case-visa-type" class="block text-xs font-semibold text-slate-700 mb-1">Default Visa Type / Category</label>
+                        <input type="text" id="custom-case-visa-type" placeholder="e.g. Employment Visa"
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue min-h-[40px]">
+                    </div>
+                    <div>
+                        <label for="custom-case-sponsor" class="block text-xs font-semibold text-slate-700 mb-1">Default Sponsor / Employer</label>
+                        <input type="text" id="custom-case-sponsor" placeholder="e.g. Al Noor Trading LLC"
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue min-h-[40px]">
+                    </div>
+                </div>
+                <div>
+                    <label for="custom-case-authority" class="block text-xs font-semibold text-slate-700 mb-1">Default Authority / Issuing Office</label>
+                    <input type="text" id="custom-case-authority" placeholder="e.g. Rawda Service Center"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue min-h-[40px]">
+                </div>
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" id="cancel-custom-case-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer min-h-[38px]">
+                        Cancel
+                    </button>
+                    <button type="submit" class="bg-gov-navy hover:bg-gov-blue text-white px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer min-h-[38px]">
+                        Save Custom Case
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Global Footer -->
+    <footer class="no-print bg-gov-navy text-slate-400 text-xs py-6 mt-10 border-t-2 border-gov-accent">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 text-center sm:text-left sm:flex sm:justify-between sm:items-center space-y-3 sm:space-y-0">
+            <div>
+                <p class="text-white font-semibold">Department of Foreign Affairs &amp; Immigration Services</p>
+                <p class="text-[11px] mt-1 text-slate-400">© 2026 Government e-Services Directorate. All rights reserved.</p>
+            </div>
+            <div class="flex justify-center sm:justify-end">
+                <a href="./index.html" class="hover:text-white transition">Back to Record Generator</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /* ============================================================================
+         * 1. SUPABASE CONFIGURATION (Identical to generator/index.html)
+         * ========================================================================== */
+        const SUPABASE_URL = 'https://djarncnklcxanppwjblt.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqYXJuY25rbGN4YW5wcHdqYmx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjk3NTIsImV4cCI6MjExMTcwNTc1Mn0.A7rx_CotJrCQqm9QcLJLXy7IfJBfFUR8kG4KD3WbRCQ';
+
+        const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+            : null;
+
+        const CUSTOM_TEMPLATES_STORAGE_KEY = 'evisa_custom_country_cases_v1';
+
+        /* ============================================================================
+         * 2. OFFICIAL VISA GLOSSARY & PHONETIC TRANSLITERATION FALLBACK
+         * ========================================================================== */
+        const OFFICIAL_ARABIC_GLOSSARY = {
+            'male': 'ذكر',
+            'm': 'ذكر',
+            'female': 'أنثى',
+            'f': 'أنثى',
+            'unspecified': 'غير محدد',
+            'ethiopia': 'إثيوبيا',
+            'federal democratic republic of ethiopia': 'جمهورية إثيوبيا الديمقراطية الاتحادية',
+            'eritrea': 'إريتريا',
+            'kenya': 'كينيا',
+            'uganda': 'أوغندا',
+            'india': 'الهند',
+            'pakistan': 'باكستان',
+            'bangladesh': 'بنغلاديش',
+            'philippines': 'الفلبين',
+            'nepal': 'نيبال',
+            'sri lanka': 'سريلانكا',
+            'egypt': 'مصر',
+            'sudan': 'السودان',
+            'indonesia': 'إندونيسيا',
+            'housemaid': 'خادمه',
+            'domestic worker': 'عامل منزلي',
+            'domestic worker visa': 'سمة دخول عامل منزلي',
+            'female domestic worker': 'عاملة منزل',
+            'cement blocks bricklayer': 'بناء - طابوق اسمنتي',
+            'driver': 'سائق',
+            'private driver': 'سائق خاص',
+            'cleaner': 'عامل نظافة',
+            'construction worker': 'عامل بناء',
+            'multiple': 'متعددة',
+            'multiple entries': 'متعددة',
+            'single': 'واحدة',
+            'single entry': 'دخول واحد',
+            'double': 'مزدوجة',
+            '2 years': 'سنوات 2',
+            'two years': 'سنتان',
+            '1 year': 'سنة 1',
+            '3 months': 'ثلاثة شهور',
+            '90 days': '90 يوماً',
+            'ordinary passport': 'جواز سفر عادي',
+            'ordinary': 'عادي',
+            'diplomatic passport': 'جواز سفر دبلوماسي',
+            'employment visa': 'تأشيرة عمل',
+            'resident': 'مقيم',
+            'employment/imm': 'عمل/هـ',
+            'rawda service center': 'مركز خدمة الروضه',
+            'sharjah': 'الشارقة',
+            'dubai': 'دبي',
+            'abu dhabi': 'أبوظبي',
+            'ajman': 'عجمان',
+            'al seeb': 'السيب',
+            'seeb': 'السيب',
+            'aa': 'افاق سيحون المتحدة ش ش و',
+            'al mithal recruitment office': 'المثال لاستقدام واستخدام العاملين من غير الاردنيين',
+            'amare getahun addis': 'أماري جيتاهون أديس',
+            'addis': 'أديس',
+            'amare getahun': 'أماري جيتاهون',
+            'tigist ganta godato': 'ووبينيش زانا غانيبو',
+            'senayt tigetu mola': 'سنايت تيجيتو مولا',
+            'maksegnit': 'ماكسجينت',
+            'mariam jabarkhan ali': 'مريم جبار خان على',
+            'mona ali al sayed khalifa al qallaf al bahrani': 'منى على السيد خليفه حسين القلاف البحراني',
+            'al ittihad domestic labor recruitment est.': 'مؤسسة الاتحاد لاستقدام العماله المنزلي',
+            'ali yousef mohammad abdo': 'الين يوسف محمد عبده',
+            'zena getachew medole': 'زينا جيتاتشو ميدولي'
+        };
+
+        function phoneticTransliterateToArabic(text) {
+            const clean = String(text || '').trim();
+            if (!clean) return '';
+            if (/[\u0600-\u06FF]/.test(clean)) return clean;
+
+            const words = clean.split(/\s+/);
+            const mapped = words.map(function (word) {
+                const lower = word.toLowerCase();
+                if (OFFICIAL_ARABIC_GLOSSARY[lower]) return OFFICIAL_ARABIC_GLOSSARY[lower];
+                if (/^[0-9\-\/]+$/.test(word)) return word;
+
+                let s = lower
+                    .replace(/tion/g, 'شن')
+                    .replace(/sh/g, 'ش')
+                    .replace(/ch/g, 'تش')
+                    .replace(/th/g, 'ث')
+                    .replace(/kh/g, 'خ')
+                    .replace(/gh/g, 'غ')
+                    .replace(/ph/g, 'ف')
+                    .replace(/oo/g, 'و')
+                    .replace(/ee/g, 'ي')
+                    .replace(/ea/g, 'ي')
+                    .replace(/ou/g, 'و')
+                    .replace(/ai/g, 'اي');
+
+                const charMap = {
+                    a: 'ا', b: 'ب', c: 'ك', d: 'د', e: 'ي', f: 'ف',
+                    g: 'ج', h: 'ه', i: 'ي', j: 'ج', k: 'ك', l: 'ل',
+                    m: 'م', n: 'ن', o: 'و', p: 'ب', q: 'ق', r: 'ر',
+                    s: 'س', t: 'ت', u: 'و', v: 'ف', w: 'و', x: 'كس',
+                    y: 'ي', z: 'ز'
+                };
+                let out = '';
+                for (let i = 0; i < s.length; i++) {
+                    const ch = s[i];
+                    out += charMap[ch] || ch;
+                }
+                return out;
+            });
+            return mapped.join(' ');
+        }
+
+        function lookupGlossary(text, templateId, fieldKey) {
+            const norm = String(text || '').trim().toLowerCase();
+            if (!norm) return '';
+            if (templateId === 'uae' && fieldKey === 'nationality' && norm === 'ethiopia') {
+                return 'جمهورية إثيوبيا الديمقراطية الاتحادية';
+            }
+            if (templateId === 'jordan' && fieldKey === 'nationality' && norm === 'ethiopia') {
+                return 'اثيوبيا';
+            }
+            if (templateId === 'kuwait' && fieldKey === 'nationality' && norm === 'ethiopia') {
+                return 'أثيوبيا';
+            }
+            if (templateId === 'oman' && fieldKey === 'sponsorAddress' && norm.indexOf('po box: 123') !== -1) {
+                return '0';
+            }
+            return OFFICIAL_ARABIC_GLOSSARY[norm] || '';
+        }
+
+        /* ============================================================================
+         * 3. MODULAR COUNTRY & CASE REGISTRY (COUNTRY_TEMPLATES)
+         * ========================================================================== */
+        const COUNTRY_TEMPLATES = {
+            oman: {
+                id: 'oman',
+                label: 'Sultanate of Oman — Employment Visa (Resident 1A)',
+                shortTitle: 'Sultanate of Oman — 1A Employment',
+                orientation: 'portrait',
+                width: 794,
+                height: 1123,
+                hasPhoto: true,
+                filenamePrefix: 'Oman_Visa',
+                fields: [
+                    { key: 'visaGrantDate', label: 'Visa Grant Date', type: 'text', placeholder: 'e.g. 28-07-2026', bilingual: false, section: 'Authorization Details' },
+                    { key: 'visaUseByDate', label: 'Visa Use By Date', type: 'text', placeholder: 'e.g. 28-10-2026', bilingual: false, section: 'Authorization Details' },
+                    { key: 'visaApplicationNo', label: 'Visa Application No', type: 'text', placeholder: '100065282180', bilingual: false, section: 'Authorization Details' },
+                    { key: 'visaNumber', label: 'Visa Number', type: 'text', placeholder: '60685209', bilingual: false, section: 'Authorization Details' },
+                    { key: 'visaExpiryDate', label: 'Visa Expiry Date', type: 'text', placeholder: 'e.g. 27-07-2028', bilingual: false, section: 'Authorization Details' },
+                    { key: 'visaClassCode', label: 'Visa Class Code', type: 'text', placeholder: '1A', bilingual: false, section: 'Authorization Details' },
+                    { key: 'visaCategoryEn', label: 'Visa Category Title', type: 'text', placeholder: 'Employment Visa', bilingual: true, arLabel: 'نوع التأشيرة', section: 'Authorization Details' },
+                    { key: 'visaCategorySub', label: 'Visa Sub-Label', type: 'text', placeholder: '(RESIDENT)', bilingual: false, section: 'Authorization Details' },
+
+                    { key: 'familyName', label: 'Family Name', type: 'text', placeholder: 'ADDIS', bilingual: true, arLabel: 'اسم العائلة', section: 'Holder & Travel Document' },
+                    { key: 'givenName', label: 'Given Name(s)', type: 'text', placeholder: 'AMARE GETAHUN', bilingual: true, arLabel: 'الإسم', section: 'Holder & Travel Document' },
+                    { key: 'gender', label: 'Gender', type: 'select', options: ['', 'Male', 'Female'], bilingual: true, arLabel: 'الجنس', section: 'Holder & Travel Document' },
+                    { key: 'nationality', label: 'Nationality', type: 'text', placeholder: 'Ethiopia', bilingual: true, arLabel: 'الجنسية', section: 'Holder & Travel Document' },
+                    { key: 'occupation', label: 'Occupation Name', type: 'text', placeholder: 'Cement Blocks Bricklayer', bilingual: true, arLabel: 'المهنة', section: 'Holder & Travel Document' },
+                    { key: 'passportNumber', label: 'Travel Document Number', type: 'text', placeholder: 'EP7654321', bilingual: false, section: 'Holder & Travel Document' },
+                    { key: 'passportExpiryDate', label: 'Travel Document Expiry Date', type: 'text', placeholder: 'e.g. 15-04-2030', bilingual: false, section: 'Holder & Travel Document' },
+                    { key: 'lengthOfStay', label: 'Length of Stay in Oman', type: 'text', placeholder: '2 Years', bilingual: true, arLabel: 'مدة الإقامة', section: 'Holder & Travel Document' },
+                    { key: 'numberOfEntries', label: 'Number of Entries', type: 'text', placeholder: 'Multiple', bilingual: true, arLabel: 'عدد الرحلات', section: 'Holder & Travel Document' },
+
+                    { key: 'sponsorName', label: 'Sponsor Name', type: 'text', placeholder: 'AA', bilingual: true, arLabel: 'اسم صاحب العمل', section: 'Sponsor & Timestamp' },
+                    { key: 'sponsorAddress', label: 'Sponsor Address', type: 'text', placeholder: 'PO Box: 123 PC 300', bilingual: true, arLabel: 'عنوان صاحب العمل', section: 'Sponsor & Timestamp' },
+                    { key: 'printedTimestamp', label: 'Printed Timestamp', type: 'text', placeholder: '28-07-2026 10:46:02', bilingual: false, section: 'Sponsor & Timestamp' }
+                ],
+                defaultsBlank: {
+                    visaGrantDate: '',
+                    visaUseByDate: '',
+                    visaApplicationNo: '100065282180',
+                    visaNumber: '60685209',
+                    visaExpiryDate: '',
+                    visaClassCode: '1A',
+                    visaCategoryEn: 'Employment Visa',
+                    visaCategoryEn_ar: 'تأشيرة عمل',
+                    visaCategorySub: '(RESIDENT)',
+                    familyName: '',
+                    givenName: '',
+                    gender: '',
+                    nationality: '',
+                    occupation: '',
+                    passportNumber: '',
+                    passportExpiryDate: '',
+                    lengthOfStay: '2 Years',
+                    lengthOfStay_ar: 'سنوات 2',
+                    numberOfEntries: 'Multiple',
+                    numberOfEntries_ar: 'متعددة',
+                    sponsorName: 'AA',
+                    sponsorName_ar: 'افاق سيحون المتحدة ش ش و',
+                    sponsorAddress: 'السيب PO Box: 123  PC 300',
+                    sponsorAddress_ar: '0',
+                    printedTimestamp: ''
+                },
+                sampleData: {
+                    visaGrantDate: '',
+                    visaUseByDate: '',
+                    visaApplicationNo: '100065282180',
+                    visaNumber: '60685209',
+                    visaExpiryDate: '',
+                    visaClassCode: '1A',
+                    visaCategoryEn: 'Employment Visa',
+                    visaCategoryEn_ar: 'تأشيرة عمل',
+                    visaCategorySub: '(RESIDENT)',
+                    familyName: 'ADDIS',
+                    familyName_ar: '',
+                    givenName: 'AMARE GETAHUN',
+                    givenName_ar: '',
+                    gender: 'Male',
+                    gender_ar: 'ذكر',
+                    nationality: 'Ethiopia',
+                    nationality_ar: 'إثيوبيا',
+                    occupation: 'Cement Blocks Bricklayer',
+                    occupation_ar: 'بناء - طابوق اسمنتي',
+                    passportNumber: '',
+                    passportExpiryDate: '',
+                    lengthOfStay: '2 Years',
+                    lengthOfStay_ar: 'سنوات 2',
+                    numberOfEntries: 'Multiple',
+                    numberOfEntries_ar: 'متعددة',
+                    sponsorName: 'AA',
+                    sponsorName_ar: 'افاق سيحون المتحدة ش ش و',
+                    sponsorAddress: 'السيب PO Box: 123  PC 300',
+                    sponsorAddress_ar: '0',
+                    printedTimestamp: '28-07-2026 10:46:02'
+                }
+            },
+
+            kuwait: {
+                id: 'kuwait',
+                label: 'State of Kuwait — Electronic Visa (Domestic Worker - H)',
+                shortTitle: 'State of Kuwait — Electronic Visa',
+                orientation: 'portrait',
+                width: 794,
+                height: 1123,
+                hasPhoto: false,
+                filenamePrefix: 'Kuwait_Visa',
+                fields: [
+                    { key: 'visaNumber', label: 'Visa Number', type: 'text', placeholder: '020529206', bilingual: false, section: 'eVisa Identifiers' },
+                    { key: 'issueDate', label: 'Issue Date (YYYY-MM-DD)', type: 'text', placeholder: '2026-10-12', bilingual: false, section: 'eVisa Identifiers' },
+                    { key: 'referenceNo', label: 'Reference Number', type: 'text', placeholder: '290520760', bilingual: false, section: 'eVisa Identifiers' },
+                    { key: 'visaType', label: 'Visa Type', type: 'text', placeholder: 'Domestic Worker Visa', bilingual: true, arLabel: 'نوع التأشيرة', section: 'eVisa Identifiers' },
+                    { key: 'visaCodeSuffix', label: 'Visa Category Code', type: 'text', placeholder: 'H', bilingual: false, section: 'eVisa Identifiers' },
+                    { key: 'expiryDate', label: 'Expiry Date (DD-MM-YYYY)', type: 'text', placeholder: '08-12-2026', bilingual: false, section: 'eVisa Identifiers' },
+
+                    { key: 'fullName', label: 'Full Name (English)', type: 'text', placeholder: 'TIGIST GANTA GODATO', bilingual: true, arLabel: 'الإسم', section: 'Holder & Passport' },
+                    { key: 'dob', label: 'Birth Date (DD-MM-YYYY)', type: 'text', placeholder: '29-12-1999', bilingual: false, section: 'Holder & Passport' },
+                    { key: 'nationality', label: 'Nationality', type: 'text', placeholder: 'ETHIOPIA', bilingual: true, arLabel: 'الجنسية', section: 'Holder & Passport' },
+                    { key: 'sex', label: 'Sex', type: 'select', options: ['', 'F', 'M'], bilingual: true, arLabel: 'النوع', section: 'Holder & Passport' },
+                    { key: 'occupation', label: 'Occupation', type: 'text', placeholder: 'DOMESTIC WORKER', bilingual: true, arLabel: 'المهنة', section: 'Holder & Passport' },
+                    { key: 'passportNumber', label: 'Passport No.', type: 'text', placeholder: 'EP8216485', bilingual: false, section: 'Holder & Passport' },
+                    { key: 'passportType', label: 'Passport Type', type: 'text', placeholder: 'Ordinary', bilingual: true, arLabel: 'نوع الجواز', section: 'Holder & Passport' },
+                    { key: 'passportIssueDate', label: 'Passport Issue Date', type: 'text', placeholder: '19-07-2023', bilingual: false, section: 'Holder & Passport' },
+                    { key: 'passportExpiryDate', label: 'Passport Expiry Date', type: 'text', placeholder: '17-07-2028', bilingual: false, section: 'Holder & Passport' },
+
+                    { key: 'sponsorName', label: 'Sponsor Name & Civil ID', type: 'text', placeholder: 'Mona Ali Al Sayed Khalifa Al Qallaf - 104281271 - Kuwait', bilingual: true, arLabel: 'الكفيل', section: 'Sponsor & Issuing Center' },
+                    { key: 'sponsorAgency', label: 'Recruitment Office & File No.', type: 'text', placeholder: 'Al Ittihad Domestic Labor Recruitment Est. - 455787', bilingual: true, arLabel: 'مكتب الاستقدام', section: 'Sponsor & Issuing Center' },
+                    { key: 'issuingCenter', label: 'Issuing Authority Center', type: 'text', placeholder: 'Rawda Service Center', bilingual: true, arLabel: 'جهة الإصدار', section: 'Sponsor & Issuing Center' }
+                ],
+                defaultsBlank: {
+                    visaNumber: '020529206',
+                    issueDate: '',
+                    referenceNo: '290520760',
+                    visaType: 'Domestic Worker Visa',
+                    visaType_ar: 'سمة دخول عامل منزلي - H',
+                    visaCodeSuffix: 'H',
+                    expiryDate: '',
+                    fullName: '',
+                    fullName_ar: 'ووبينيش زانا غانيبو',
+                    dob: '',
+                    nationality: 'ETHIOPIA',
+                    nationality_ar: 'أثيوبيا',
+                    sex: 'F',
+                    sex_ar: 'أنثى',
+                    occupation: 'DOMESTIC WORKER',
+                    occupation_ar: 'عامل منزلي',
+                    passportNumber: '',
+                    passportType: 'Ordinary',
+                    passportType_ar: 'عادي',
+                    passportIssueDate: '',
+                    passportExpiryDate: '',
+                    sponsorName: 'Mona Ali Al Sayed Khalifa Al Qallaf - 104281271 - Kuwait',
+                    sponsorName_ar: 'منى على السيد خليفه حسين القلاف البحراني - 104281271 - الكويت',
+                    sponsorAgency: 'Al Ittihad Domestic Labor Recruitment Est. - 455787',
+                    sponsorAgency_ar: 'مؤسسة الاتحاد لاستقدام العماله المنزلي - 455787',
+                    issuingCenter: 'Rawda Service Center',
+                    issuingCenter_ar: 'مركز خدمة الروضه'
+                },
+                sampleData: {
+                    visaNumber: '020529206',
+                    issueDate: '2026-10-12',
+                    referenceNo: '290520760',
+                    visaType: 'Domestic Worker Visa',
+                    visaType_ar: 'سمة دخول عامل منزلي - H',
+                    visaCodeSuffix: 'H',
+                    expiryDate: '08-12-2026',
+                    fullName: 'TIGIST GANTA GODATO',
+                    fullName_ar: 'ووبينيش زانا غانيبو',
+                    dob: '29-12-1999',
+                    nationality: 'ETHIOPIA',
+                    nationality_ar: 'أثيوبيا',
+                    sex: 'F',
+                    sex_ar: 'أنثى',
+                    occupation: 'DOMESTIC WORKER',
+                    occupation_ar: 'عامل منزلي',
+                    passportNumber: 'EP8216485',
+                    passportType: 'Ordinary',
+                    passportType_ar: 'عادي',
+                    passportIssueDate: '19-07-2023',
+                    passportExpiryDate: '17-07-2028',
+                    sponsorName: 'Mona Ali Al Sayed Khalifa Al Qallaf - 104281271 - Kuwait',
+                    sponsorName_ar: 'منى على السيد خليفه حسين القلاف البحراني - 104281271 - الكويت',
+                    sponsorAgency: 'Al Ittihad Domestic Labor Recruitment Est. - 455787',
+                    sponsorAgency_ar: 'مؤسسة الاتحاد لاستقدام العماله المنزلي - 455787',
+                    issuingCenter: 'Rawda Service Center',
+                    issuingCenter_ar: 'مركز خدمة الروضه'
+                }
+            },
+
+            uae: {
+                id: 'uae',
+                label: 'United Arab Emirates — eVisa Entry Permit (Employment / IMM)',
+                shortTitle: 'United Arab Emirates — ICP eVisa',
+                orientation: 'portrait',
+                width: 794,
+                height: 1123,
+                hasPhoto: true,
+                filenamePrefix: 'UAE_Visa',
+                fields: [
+                    { key: 'barcodeDigits', label: 'Code-128 Barcode Number', type: 'text', placeholder: '023012025070133880', bilingual: false, section: 'Permit Header & Barcode' },
+                    { key: 'permitCategory', label: 'Permit Category', type: 'text', placeholder: 'EMPLOYMENT/IMM', bilingual: true, arLabel: 'نوع التصريح', section: 'Permit Header & Barcode' },
+                    { key: 'entryPermitNo', label: 'ENTRY PERMIT NO', type: 'text', placeholder: '301 / 2025 / 7/0133880', bilingual: false, section: 'Permit Header & Barcode' },
+                    { key: 'issueDate', label: 'Date of Issue', type: 'text', placeholder: '18/11/2025', bilingual: false, section: 'Permit Header & Barcode' },
+                    { key: 'placeOfIssue', label: 'Place / Authority of Issue', type: 'text', placeholder: 'FEDERAL AUTHORITY FOR IDENTITY & CITIZENSHIP \\SHARJAH', bilingual: true, arLabel: 'محل الاصدار', section: 'Permit Header & Barcode' },
+                    { key: 'uidNo', label: 'U.I.D No', type: 'text', placeholder: '87612824', bilingual: false, section: 'Permit Header & Barcode' },
+                    { key: 'allowedToEnter', label: 'Allowed to enter U.A.E to', type: 'text', placeholder: '', bilingual: false, section: 'Permit Header & Barcode' },
+
+                    { key: 'fullName', label: 'Full Name', type: 'text', placeholder: 'SENAYT TIGETU MOLA', bilingual: true, arLabel: 'الاسم بالكامل', section: 'Holder Identity' },
+                    { key: 'nationality', label: 'Nationality', type: 'text', placeholder: 'ETHIOPIA', bilingual: true, arLabel: 'الجنسية', section: 'Holder Identity' },
+                    { key: 'placeOfBirth', label: 'Place of Birth', type: 'text', placeholder: 'maksegnit', bilingual: true, arLabel: 'محل الميلاد', section: 'Holder Identity' },
+                    { key: 'dob', label: 'Date of Birth', type: 'text', placeholder: '24/04/2001', bilingual: false, section: 'Holder Identity' },
+                    { key: 'passportNumber', label: 'Passport No', type: 'text', placeholder: 'EP7262225', bilingual: false, section: 'Holder Identity' },
+                    { key: 'passportType', label: 'Passport Type', type: 'text', placeholder: 'ORDINARY PASSPORT', bilingual: true, arLabel: 'نوع الجواز', section: 'Holder Identity' },
+                    { key: 'profession', label: 'Profession', type: 'text', placeholder: 'HOUSEMAID', bilingual: true, arLabel: 'المهنة', section: 'Holder Identity' },
+                    { key: 'accompaniedBy', label: 'Accompanied By', type: 'text', placeholder: '', bilingual: false, section: 'Holder Identity' },
+
+                    { key: 'employerName', label: 'Employer Name', type: 'text', placeholder: 'MARIAM JABARKHAN ALI', bilingual: true, arLabel: 'اسم صاحب العمل', section: 'Employer Details' },
+                    { key: 'employerTel', label: 'Tel No', type: 'text', placeholder: '064262458', bilingual: false, section: 'Employer Details' },
+                    { key: 'employerMob', label: 'Mob No', type: 'text', placeholder: '0559770744', bilingual: false, section: 'Employer Details' },
+                    { key: 'employerPoBox', label: 'P.O.Box', type: 'text', placeholder: '77337', bilingual: false, section: 'Employer Details' },
+                    { key: 'employerIdNo', label: 'Employer Identity Number', type: 'text', placeholder: '784195227157062', bilingual: false, section: 'Employer Details' }
+                ],
+                defaultsBlank: {
+                    barcodeDigits: '023012025070133880',
+                    permitCategory: 'EMPLOYMENT/IMM',
+                    permitCategory_ar: 'عمل/هـ',
+                    entryPermitNo: '301 / 2025 / 7/0133880',
+                    issueDate: '',
+                    placeOfIssue: 'FEDERAL AUTHORITY FOR IDENTITY & CITIZENSHIP \\SHARJAH',
+                    placeOfIssue_ar: 'الهيئة الاتحادية للهوية والجنسية / الشارقة',
+                    uidNo: '87612824',
+                    allowedToEnter: '',
+                    fullName: '',
+                    fullName_ar: 'سنايت تيجيتو مولا',
+                    nationality: 'ETHIOPIA',
+                    nationality_ar: 'جمهورية إثيوبيا الديمقراطية الاتحادية',
+                    placeOfBirth: '',
+                    placeOfBirth_ar: '',
+                    dob: '',
+                    passportNumber: '',
+                    passportType: 'ORDINARY PASSPORT',
+                    passportType_ar: 'جواز سفر عادي',
+                    profession: 'HOUSEMAID',
+                    profession_ar: 'خادمه',
+                    accompaniedBy: '',
+                    employerName: 'MARIAM JABARKHAN ALI',
+                    employerName_ar: 'مريم جبار خان على',
+                    employerTel: '064262458',
+                    employerMob: '0559770744',
+                    employerPoBox: '77337',
+                    employerIdNo: '784195227157062'
+                },
+                sampleData: {
+                    barcodeDigits: '023012025070133880',
+                    permitCategory: 'EMPLOYMENT/IMM',
+                    permitCategory_ar: 'عمل/هـ',
+                    entryPermitNo: '301 / 2025 / 7/0133880',
+                    issueDate: '18/11/2025',
+                    placeOfIssue: 'FEDERAL AUTHORITY FOR IDENTITY & CITIZENSHIP \\SHARJAH',
+                    placeOfIssue_ar: 'الهيئة الاتحادية للهوية والجنسية / الشارقة',
+                    uidNo: '87612824',
+                    allowedToEnter: '',
+                    fullName: 'SENAYT TIGETU MOLA',
+                    fullName_ar: 'سنايت تيجيتو مولا',
+                    nationality: 'ETHIOPIA',
+                    nationality_ar: 'جمهورية إثيوبيا الديمقراطية الاتحادية',
+                    placeOfBirth: 'maksegnit',
+                    placeOfBirth_ar: 'ماكسجينت',
+                    dob: '24/04/2001',
+                    passportNumber: 'EP7262225',
+                    passportType: 'ORDINARY PASSPORT',
+                    passportType_ar: 'جواز سفر عادي',
+                    profession: 'HOUSEMAID',
+                    profession_ar: 'خادمه',
+                    accompaniedBy: '',
+                    employerName: 'MARIAM JABARKHAN ALI',
+                    employerName_ar: 'مريم جبار خان على',
+                    employerTel: '064262458',
+                    employerMob: '0559770744',
+                    employerPoBox: '77337',
+                    employerIdNo: '784195227157062'
+                }
+            },
+
+            jordan: {
+                id: 'jordan',
+                label: 'Hashemite Kingdom of Jordan — Ministry of Interior (Domestic Worker Approval)',
+                shortTitle: 'Kingdom of Jordan — MOI Approval',
+                orientation: 'landscape',
+                width: 1123,
+                height: 794,
+                hasPhoto: false,
+                filenamePrefix: 'Jordan_Visa',
+                fields: [
+                    { key: 'listNumber', label: 'List Number (رقم الكشف)', type: 'text', placeholder: '4359', bilingual: false, section: 'Approval Header' },
+                    { key: 'pageIndicator', label: 'Page Ratio (الصفحة)', type: 'text', placeholder: '48 / 74', bilingual: false, section: 'Approval Header' },
+                    { key: 'officeTitle', label: 'Recruitment Office', type: 'text', placeholder: 'Al Mithal Recruitment Office', bilingual: true, arLabel: 'اسم المكتب', section: 'Approval Header' },
+                    { key: 'serialNo', label: 'Serial No. (تسلسل)', type: 'text', placeholder: '87', bilingual: false, section: 'Applicant & Sponsor Row' },
+                    { key: 'sponsorNationalId', label: 'Sponsor National ID (رقم الوطني)', type: 'text', placeholder: '9752213663', bilingual: false, section: 'Applicant & Sponsor Row' },
+                    { key: 'sponsorName', label: 'Sponsor Name', type: 'text', placeholder: 'Ali Yousef Mohammad Abdo', bilingual: true, arLabel: 'إسم الكفيل', section: 'Applicant & Sponsor Row' },
+                    { key: 'workerName', label: 'Worker Full Name (إسم العامله)', type: 'text', placeholder: 'ZENA GETACHEW MEDOLE', bilingual: false, section: 'Applicant & Sponsor Row' },
+                    { key: 'passportNumber', label: 'Passport Number (رقم جواز السفر)', type: 'text', placeholder: 'EQ1572158', bilingual: false, section: 'Applicant & Sponsor Row' },
+                    { key: 'nationality', label: 'Nationality', type: 'text', placeholder: 'Ethiopia', bilingual: true, arLabel: 'الجنسية', section: 'Applicant & Sponsor Row' },
+                    { key: 'approvalCode', label: 'Approval Number (رقم الموافقة)', type: 'text', placeholder: '873156\\خ\\ك\\11\\10', bilingual: false, section: 'Applicant & Sponsor Row' },
+                    { key: 'approvalDate', label: 'Approval Date (تاريخ الموافقة)', type: 'text', placeholder: '05/12/2026', bilingual: false, section: 'Applicant & Sponsor Row' }
+                ],
+                defaultsBlank: {
+                    listNumber: '4359',
+                    pageIndicator: '48 / 74',
+                    officeTitle: 'Al Mithal Recruitment Office',
+                    officeTitle_ar: 'المثال لاستقدام واستخدام العاملين من غير الاردنيين',
+                    serialNo: '87',
+                    sponsorNationalId: '',
+                    sponsorName: 'Ali Yousef Mohammad Abdo',
+                    sponsorName_ar: 'الين يوسف محمد عبده',
+                    workerName: '',
+                    passportNumber: '',
+                    nationality: 'Ethiopia',
+                    nationality_ar: 'اثيوبيا',
+                    approvalCode: '\\خ\\ك\\11\\10',
+                    approvalDate: ''
+                },
+                sampleData: {
+                    listNumber: '4359',
+                    pageIndicator: '48 / 74',
+                    officeTitle: 'Al Mithal Recruitment Office',
+                    officeTitle_ar: 'المثال لاستقدام واستخدام العاملين من غير الاردنيين',
+                    serialNo: '87',
+                    sponsorNationalId: '9752213663',
+                    sponsorName: 'Ali Yousef Mohammad Abdo',
+                    sponsorName_ar: 'الين يوسف محمد عبده',
+                    workerName: 'ZENA GETACHEW MEDOLE',
+                    passportNumber: 'EQ1572158',
+                    nationality: 'Ethiopia',
+                    nationality_ar: 'اثيوبيا',
+                    approvalCode: '873156\\خ\\ك\\11\\10',
+                    approvalDate: '05/12/2026'
+                }
+            }
+        };
+
+        /* ============================================================================
+         * 4. APPLICATION STATE
+         * ========================================================================== */
+        let activeUserId = null;
+        let currentTemplateKey = 'oman';
+        let customTemplates = {};
+        let formState = {};
+        let manualArOverrides = new Set();
+        let translationStatusMap = {};
+        let translationTimers = {};
+        let selectedPhotoFile = null;
+        let previewPhotoDataUrl = '';
+        let isExportingPdf = false;
+        let isSavingSupabase = false;
+
+        function escapeHtml(val) {
+            if (val === null || val === undefined) return '';
+            return String(val)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function loadCustomTemplatesFromStorage() {
+            try {
+                const raw = localStorage.getItem(CUSTOM_TEMPLATES_STORAGE_KEY);
+                if (!raw) return {};
+                const parsed = JSON.parse(raw);
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (err) {
+                return {};
+            }
+        }
+
+        function persistCustomTemplates() {
+            try {
+                localStorage.setItem(CUSTOM_TEMPLATES_STORAGE_KEY, JSON.stringify(customTemplates));
+            } catch (err) {
+                console.warn('Unable to save custom templates to localStorage:', err);
+            }
+        }
+
+        function getActiveTemplate() {
+            if (COUNTRY_TEMPLATES[currentTemplateKey]) {
+                return COUNTRY_TEMPLATES[currentTemplateKey];
+            }
+            if (customTemplates[currentTemplateKey]) {
+                const custom = customTemplates[currentTemplateKey];
+                const base = COUNTRY_TEMPLATES[custom.baseTemplateId] || COUNTRY_TEMPLATES.oman;
+                return Object.assign({}, base, {
+                    id: custom.id,
+                    baseTemplateId: base.id,
+                    label: custom.label,
+                    shortTitle: custom.label,
+                    isCustom: true,
+                    customOverrides: custom.customOverrides || {}
+                });
+            }
+            return COUNTRY_TEMPLATES.oman;
+        }
+
+        function getBaseRendererId(tpl) {
+            return tpl.baseTemplateId || tpl.id;
+        }
+
+        function populateTemplateSelector() {
+            const select = document.getElementById('country-template-select');
+            const builtInOptions = Object.keys(COUNTRY_TEMPLATES).map(function (key) {
+                const t = COUNTRY_TEMPLATES[key];
+                return '<option value="' + escapeHtml(t.id) + '">' + escapeHtml(t.label) + '</option>';
+            }).join('');
+
+            const customKeys = Object.keys(customTemplates);
+            let customOptions = '';
+            if (customKeys.length > 0) {
+                customOptions = '<optgroup label="Custom Presets">' +
+                    customKeys.map(function (key) {
+                        const c = customTemplates[key];
+                        return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.label) + '</option>';
+                    }).join('') +
+                    '</optgroup>';
+            }
+
+            select.innerHTML = builtInOptions + customOptions;
+            select.value = currentTemplateKey;
+        }
+
+        function initializeTemplateState(mode) {
+            const tpl = getActiveTemplate();
+            const source = mode === 'sample' ? tpl.sampleData : tpl.defaultsBlank;
+            formState = Object.assign({}, source, tpl.customOverrides || {});
+            manualArOverrides.clear();
+            translationStatusMap = {};
+
+            // Ensure bilingual defaults are populated if English is present and _ar is empty
+            tpl.fields.forEach(function (field) {
+                if (field.bilingual && formState[field.key] && !formState[field.key + '_ar']) {
+                    const glossary = lookupGlossary(formState[field.key], getBaseRendererId(tpl), field.key);
+                    if (glossary) {
+                        formState[field.key + '_ar'] = glossary;
+                    } else {
+                        scheduleArabicTranslation(field.key, formState[field.key]);
+                    }
+                }
+            });
+        }
+
+        /* ============================================================================
+         * 5. LIVE GOOGLE TRANSLATE + GLOSSARY + PHONETIC FALLBACK
+         * ========================================================================== */
+        function setArStatusBadge(fieldKey, text) {
+            translationStatusMap[fieldKey] = text;
+            const badge = document.getElementById('ar-status-' + fieldKey);
+            if (badge) {
+                badge.textContent = text;
+            }
+        }
+
+        async function translateEnglishToArabic(text, templateId, fieldKey) {
+            const trimmed = String(text || '').trim();
+            if (!trimmed) return '';
+            if (/[\u0600-\u06FF]/.test(trimmed)) return trimmed;
+
+            const glossaryHit = lookupGlossary(trimmed, templateId, fieldKey);
+            if (glossaryHit) return glossaryHit;
+
+            const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=' + encodeURIComponent(trimmed);
+            try {
+                const resp = await fetch(url);
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const json = await resp.json();
+                if (Array.isArray(json) && Array.isArray(json[0])) {
+                    const translated = json[0].map(function (seg) { return seg && seg[0] ? seg[0] : ''; }).join('').trim();
+                    if (translated) return translated;
+                }
+                throw new Error('Unexpected response');
+            } catch (err) {
+                return phoneticTransliterateToArabic(trimmed);
+            }
+        }
+
+        function scheduleArabicTranslation(fieldKey, englishValue) {
+            if (translationTimers[fieldKey]) {
+                clearTimeout(translationTimers[fieldKey]);
+            }
+
+            const tpl = getActiveTemplate();
+            const baseId = getBaseRendererId(tpl);
+            const trimmed = String(englishValue || '').trim();
+
+            if (!trimmed) {
+                if (!manualArOverrides.has(fieldKey)) {
+                    formState[fieldKey + '_ar'] = '';
+                    const arInput = document.getElementById('field-ar-' + fieldKey);
+                    if (arInput) arInput.value = '';
+                    setArStatusBadge(fieldKey, 'Auto Arabic');
+                    renderActiveSheet();
+                }
+                return;
+            }
+
+            const instantGlossary = lookupGlossary(trimmed, baseId, fieldKey);
+            if (instantGlossary) {
+                formState[fieldKey + '_ar'] = instantGlossary;
+                const arInput = document.getElementById('field-ar-' + fieldKey);
+                if (arInput) arInput.value = instantGlossary;
+                setArStatusBadge(fieldKey, 'Official Glossary');
+                renderActiveSheet();
+                return;
+            }
+
+            setArStatusBadge(fieldKey, 'Translating...');
+            translationTimers[fieldKey] = setTimeout(async function () {
+                const currentEn = String(formState[fieldKey] || '').trim();
+                if (currentEn !== trimmed || manualArOverrides.has(fieldKey)) return;
+
+                const translated = await translateEnglishToArabic(trimmed, baseId, fieldKey);
+                if (String(formState[fieldKey] || '').trim() !== trimmed || manualArOverrides.has(fieldKey)) return;
+
+                formState[fieldKey + '_ar'] = translated;
+                const arInput = document.getElementById('field-ar-' + fieldKey);
+                if (arInput) arInput.value = translated;
+                setArStatusBadge(fieldKey, 'Live Arabic');
+                renderActiveSheet();
+            }, 400);
+        }
+
+        /* ============================================================================
+         * 6. DYNAMIC FORM BUILDER
+         * ========================================================================== */
+        function renderDynamicForm() {
+            const tpl = getActiveTemplate();
+            const container = document.getElementById('dynamic-fields-container');
+            const photoSection = document.getElementById('photo-upload-section');
+            const layoutMeta = document.getElementById('template-layout-meta');
+            const customActions = document.getElementById('custom-case-actions');
+
+            if (tpl.hasPhoto) {
+                photoSection.classList.remove('hidden');
+            } else {
+                photoSection.classList.add('hidden');
+            }
+
+            layoutMeta.textContent = tpl.orientation === 'landscape'
+                ? 'Landscape A4 (1123 × 794 px)'
+                : 'Portrait A4 (794 × 1123 px)';
+
+            if (tpl.isCustom) {
+                customActions.classList.remove('hidden');
+                customActions.classList.add('flex');
+            } else {
+                customActions.classList.add('hidden');
+                customActions.classList.remove('flex');
+            }
+
+            const grouped = [];
+            const sectionMap = {};
+            tpl.fields.forEach(function (field) {
+                const secName = field.section || 'General Details';
+                if (!sectionMap[secName]) {
+                    sectionMap[secName] = [];
+                    grouped.push({ name: secName, fields: sectionMap[secName] });
+                }
+                sectionMap[secName].push(field);
+            });
+
+            container.innerHTML = grouped.map(function (group) {
+                const fieldsHtml = group.fields.map(function (field) {
+                    const enVal = formState[field.key] !== undefined ? formState[field.key] : '';
+                    const arVal = formState[field.key + '_ar'] !== undefined ? formState[field.key + '_ar'] : '';
+
+                    let inputHtml = '';
+                    if (field.type === 'select') {
+                        inputHtml = '<select id="field-en-' + escapeHtml(field.key) + '" data-field-key="' + escapeHtml(field.key) + '" dir="ltr" ' +
+                            'class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-gov-blue min-h-[40px]">' +
+                            field.options.map(function (opt) {
+                                const selected = (String(enVal).toLowerCase() === String(opt).toLowerCase()) ? ' selected' : '';
+                                return '<option value="' + escapeHtml(opt) + '"' + selected + '>' + escapeHtml(opt || 'Select...') + '</option>';
+                            }).join('') +
+                            '</select>';
+                    } else {
+                        inputHtml = '<input type="text" id="field-en-' + escapeHtml(field.key) + '" data-field-key="' + escapeHtml(field.key) + '" dir="ltr" ' +
+                            'value="' + escapeHtml(enVal) + '" placeholder="' + escapeHtml(field.placeholder || '') + '" ' +
+                            'class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue min-h-[40px]">';
+                    }
+
+                    let arPreviewHtml = '';
+                    if (field.bilingual) {
+                        const statusText = translationStatusMap[field.key] || (arVal ? 'Official / Ready' : 'Auto Arabic');
+                        arPreviewHtml =
+                            '<div class="mt-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center gap-2">' +
+                                '<span id="ar-status-' + escapeHtml(field.key) + '" class="text-[10px] font-semibold text-gov-blue whitespace-nowrap shrink-0">' + escapeHtml(statusText) + '</span>' +
+                                '<input type="text" id="field-ar-' + escapeHtml(field.key) + '" data-ar-key="' + escapeHtml(field.key) + '" dir="rtl" ' +
+                                    'value="' + escapeHtml(arVal) + '" placeholder="الترجمة العربية..." ' +
+                                    'aria-label="' + escapeHtml(field.label) + ' Arabic translation" ' +
+                                    'class="flex-1 min-w-0 bg-transparent text-xs font-ar font-semibold text-gov-navy text-right focus:outline-none focus:bg-white focus:px-2 rounded py-0.5">' +
+                            '</div>';
+                    }
+
+                    return (
+                        '<div>' +
+                            '<label for="field-en-' + escapeHtml(field.key) + '" class="block text-xs font-semibold text-slate-700 mb-1">' +
+                                escapeHtml(field.label) +
+                            '</label>' +
+                            inputHtml +
+                            arPreviewHtml +
+                        '</div>'
+                    );
+                }).join('');
+
+                return (
+                    '<div class="pb-5 border-b border-slate-200 last:border-b-0 last:pb-0 space-y-3.5">' +
+                        '<h3 class="text-xs font-bold text-gov-navy uppercase tracking-wider">' + escapeHtml(group.name) + '</h3>' +
+                        '<div class="grid grid-cols-1 gap-3.5">' + fieldsHtml + '</div>' +
+                    '</div>'
+                );
+            }).join('');
+        }
+
+        /* ============================================================================
+         * 7. VECTOR EMBLEMS, CRESTS & STAMPS
+         * ========================================================================== */
+        function getOmanRopCrestSvg() {
+            return (
+                '<svg width="96" height="88" viewBox="0 0 120 110" class="w-[96px] h-[88px] block" aria-hidden="true">' +
+                    '<defs>' +
+                        '<linearGradient id="omanGold" x1="0" y1="0" x2="1" y2="1">' +
+                            '<stop offset="0%" stop-color="#e4be52"/>' +
+                            '<stop offset="100%" stop-color="#a87c19"/>' +
+                        '</linearGradient>' +
+                    '</defs>' +
+                    '<!-- Crown -->' +
+                    '<path d="M47 22 C47 13, 53 9, 60 9 C67 9, 73 13, 73 22 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.2"/>' +
+                    '<circle cx="60" cy="7" r="2.5" fill="url(#omanGold)"/>' +
+                    '<rect x="46" y="21" width="28" height="4" rx="1.5" fill="url(#omanGold)"/>' +
+                    '<!-- Wreath -->' +
+                    '<path d="M35 30 C20 48, 24 78, 46 86" fill="none" stroke="#9ca3af" stroke-width="4" stroke-dasharray="3,2"/>' +
+                    '<path d="M85 30 C100 48, 96 78, 74 86" fill="none" stroke="#9ca3af" stroke-width="4" stroke-dasharray="3,2"/>' +
+                    '<!-- Inner Circle -->' +
+                    '<circle cx="60" cy="56" r="26" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>' +
+                    '<!-- Crossed Swords & Khanjar -->' +
+                    '<line x1="42" y1="70" x2="78" y2="40" stroke="#475569" stroke-width="2.5"/>' +
+                    '<line x1="78" y1="70" x2="42" y2="40" stroke="#475569" stroke-width="2.5"/>' +
+                    '<path d="M57 38 L63 38 L62 58 C62 65, 55 70, 50 67 C54 64, 57 60, 57 54 Z" fill="url(#omanGold)" stroke="#475569" stroke-width="1"/>' +
+                    '<!-- Blue Banner Ribbon -->' +
+                    '<path d="M22 76 Q60 95 98 76 L94 87 Q60 105 26 87 Z" fill="#234f9c" stroke="#173870" stroke-width="1"/>' +
+                    '<text x="60" y="90" font-size="7.5" font-weight="bold" fill="#ffffff" text-anchor="middle" font-family="Noto Sans Arabic, sans-serif">شرطة عمان السلطانية</text>' +
+                '</svg>'
+            );
+        }
+
+        function getOmanEvisaLogoSvg() {
+            return (
+                '<div class="inline-flex flex-col items-center justify-center">' +
+                    '<div class="flex items-center leading-none">' +
+                        '<span class="text-[28px] font-serif font-bold italic text-[#a8186d] tracking-tighter mr-0.5">e</span>' +
+                        '<div class="flex flex-col items-start">' +
+                            '<span class="text-[11px] font-bold text-[#6b7280] tracking-tight leading-none">visa</span>' +
+                            '<span class="text-[9px] font-bold text-[#0f3d7a] tracking-tight leading-tight mt-0.5">Oman e Visa</span>' +
+                            '<span class="text-[7px] font-ar font-semibold text-[#167a8a] leading-none">التأشيرة الإلكترونية العمانية</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>'
+            );
+        }
+
+        function getKuwaitEmblemSvg(sizeClass, muted, pxWidth, pxHeight) {
+            const opacity = muted ? '0.22' : '1';
+            const w = pxWidth || 56;
+            const h = pxHeight || 48;
+            return (
+                '<svg width="' + w + '" height="' + h + '" viewBox="0 0 120 110" class="' + (sizeClass || 'w-14 h-12') + ' block" style="opacity:' + opacity + '" aria-hidden="true">' +
+                    '<!-- Falcon Wings -->' +
+                    '<path d="M60 12 L24 38 L32 76 L60 94 L88 76 L96 38 Z" fill="#c89d3c" stroke="#5b4310" stroke-width="2"/>' +
+                    '<path d="M60 18 L32 41 L38 72 L60 87 L82 72 L88 41 Z" fill="#e8c766"/>' +
+                    '<!-- Central Sea/Sky Medallion -->' +
+                    '<circle cx="60" cy="48" r="18" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>' +
+                    '<path d="M44 48 A16 16 0 0 1 76 48 Z" fill="#6bb6e8"/>' +
+                    '<path d="M44 52 Q60 49 76 52 L75 56 Q60 64 45 56 Z" fill="#2563eb"/>' +
+                    '<!-- Dhow Ship -->' +
+                    '<path d="M51 50 L69 50 L66 54 L54 54 Z" fill="#7c2d12"/>' +
+                    '<polygon points="60,35 60,49 69,48" fill="#f8fafc" stroke="#334155" stroke-width="0.6"/>' +
+                    '<polygon points="59,38 59,49 52,48" fill="#f8fafc" stroke="#334155" stroke-width="0.6"/>' +
+                    '<!-- Kuwait Flag Shield Below -->' +
+                    '<path d="M50 72 L70 72 L68 88 L60 94 L52 88 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/>' +
+                    '<rect x="51" y="72" width="18" height="6" fill="#007a3d"/>' +
+                    '<rect x="52" y="83" width="16" height="6" fill="#ce1126"/>' +
+                    '<polygon points="50,72 56,77 56,84 52,88" fill="#000000"/>' +
+                '</svg>'
+            );
+        }
+
+        function getUaeIcpLogoSvg() {
+            return (
+                '<svg width="62" height="54" viewBox="0 0 80 70" class="w-[62px] h-[54px] shrink-0 block" aria-hidden="true">' +
+                    '<path d="M12 10 Q38 18 46 38 Q30 32 18 48 Q26 28 12 10 Z" fill="#9a7d43"/>' +
+                    '<path d="M24 22 Q48 28 54 46 Q40 42 28 56 Q34 38 24 22 Z" fill="#1f2937"/>' +
+                    '<path d="M40 16 Q60 20 66 34 Q54 32 46 42 Q50 28 40 16 Z" fill="#9a7d43" opacity="0.85"/>' +
+                    '<circle cx="52" cy="24" r="3" fill="#b91c1c"/>' +
+                '</svg>'
+            );
+        }
+
+        function getUaeCoatOfArmsSvg() {
+            return (
+                '<div class="flex flex-col items-center shrink-0">' +
+                    '<svg width="84" height="84" viewBox="0 0 110 110" class="w-[84px] h-[84px] block" aria-hidden="true">' +
+                        '<path d="M55 8 L63 22 L95 26 L88 76 L55 96 L22 76 L15 26 L47 22 Z" fill="#b88c2a" stroke="#4a370b" stroke-width="2"/>' +
+                        '<path d="M55 15 L60 25 L86 29 L81 72 L55 88 L29 72 L24 29 L50 25 Z" fill="#d9b355"/>' +
+                        '<!-- UAE Flag Shield -->' +
+                        '<circle cx="55" cy="54" r="18" fill="#ffffff" stroke="#3f2d07" stroke-width="2"/>' +
+                        '<rect x="40" y="38" width="9" height="32" fill="#ce1126"/>' +
+                        '<rect x="49" y="38" width="21" height="10.5" fill="#007a3d"/>' +
+                        '<rect x="49" y="48.5" width="21" height="11" fill="#ffffff"/>' +
+                        '<rect x="49" y="59.5" width="21" height="10.5" fill="#000000"/>' +
+                        '<!-- Red Scroll -->' +
+                        '<path d="M25 82 Q55 96 85 82 L82 91 Q55 104 28 91 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1"/>' +
+                        '<text x="55" y="92" font-size="6.5" font-weight="bold" fill="#ffffff" text-anchor="middle" font-family="Noto Sans Arabic, sans-serif">الإمارات العربية المتحدة</text>' +
+                    '</svg>' +
+                    '<span class="text-[9px] font-semibold text-[#334155] -mt-1">United Arab Emirates</span>' +
+                '</div>'
+            );
+        }
+
+        function getJordanCoatOfArmsSvg() {
+            return (
+                '<svg width="82" height="70" viewBox="0 0 110 95" class="w-[82px] h-[70px] mx-auto block" aria-hidden="true">' +
+                    '<!-- Crown -->' +
+                    '<path d="M45 16 Q55 6 65 16 L63 22 L47 22 Z" fill="#1f2937"/>' +
+                    '<!-- Mantle -->' +
+                    '<path d="M25 26 Q55 18 85 26 L90 66 Q55 78 20 66 Z" fill="none" stroke="#1f2937" stroke-width="2"/>' +
+                    '<!-- Eagle & Shield -->' +
+                    '<path d="M55 28 L35 44 L42 62 L55 68 L68 62 L75 44 Z" fill="#e5e7eb" stroke="#1f2937" stroke-width="1.6"/>' +
+                    '<circle cx="55" cy="48" r="10" fill="#1f2937"/>' +
+                    '<circle cx="55" cy="48" r="6" fill="#ffffff"/>' +
+                    '<!-- Crossed Banners & Wreath -->' +
+                    '<line x1="30" y1="24" x2="78" y2="74" stroke="#374151" stroke-width="2"/>' +
+                    '<line x1="80" y1="24" x2="32" y2="74" stroke="#374151" stroke-width="2"/>' +
+                    '<path d="M26 76 Q55 88 84 76 L80 83 Q55 94 30 83 Z" fill="#f8fafc" stroke="#1f2937" stroke-width="1.4"/>' +
+                '</svg>'
+            );
+        }
+
+        /* ============================================================================
+         * 8. ICAO MRZ GENERATOR FOR KUWAIT CARD
+         * ========================================================================== */
+        const MRZ_WEIGHTS = [7, 3, 1];
+        function mrzCharVal(ch) {
+            if (ch === '<') return 0;
+            if (ch >= '0' && ch <= '9') return ch.charCodeAt(0) - 48;
+            if (ch >= 'A' && ch <= 'Z') return ch.charCodeAt(0) - 55;
+            return 0;
+        }
+        function mrzChecksum(str) {
+            let sum = 0;
+            for (let i = 0; i < str.length; i++) {
+                sum += mrzCharVal(str[i]) * MRZ_WEIGHTS[i % 3];
+            }
+            return String(sum % 10);
+        }
+        function cleanMrzToken(s) {
+            return String(s || '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim().replace(/\s+/g, '<');
+        }
+        function padMrz44(s) {
+            return String(s || '').slice(0, 44).padEnd(44, '<');
+        }
+        function parseDateToYYMMDD(raw) {
+            const s = String(raw || '').trim();
+            let m = /^(\d{2})[-\/](\d{2})[-\/](\d{4})$/.exec(s);
+            if (m) return m[3].slice(-2) + m[2] + m[1];
+            m = /^(\d{4})[-\/](\d{2})[-\/](\d{2})$/.exec(s);
+            if (m) return m[1].slice(-2) + m[2] + m[3];
+            return '000000';
+        }
+        function buildKuwaitMrzLines(data) {
+            const natMap = { 'ethiopia': 'ETH', 'kenya': 'KEN', 'uganda': 'UGA', 'eritrea': 'ERI', 'india': 'IND', 'philippines': 'PHL', 'bangladesh': 'BGD', 'pakistan': 'PAK', 'nepal': 'NPL', 'egypt': 'EGY', 'sri lanka': 'LKA' };
+            const natKey = String(data.nationality || '').trim().toLowerCase();
+            const nat = natMap[natKey] || (cleanMrzToken(data.nationality).replace(/</g, '').slice(0, 3) || 'ETH').padEnd(3, '<');
+
+            const words = String(data.fullName || '').trim().toUpperCase().split(/\s+/).filter(Boolean);
+            let line1 = '';
+            if (words.length === 0) {
+                line1 = padMrz44('P<' + nat + '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<');
+            } else {
+                const surname = cleanMrzToken(words[words.length - 1]);
+                const given = words.slice(0, -1).map(cleanMrzToken).join('<');
+                line1 = padMrz44('P<' + nat + surname + '<<' + given);
+            }
+
+            const rawPass = String(data.passportNumber || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const passField = rawPass.slice(0, 9).padEnd(9, '<');
+            const passCheck = mrzChecksum(passField);
+            const dob6 = parseDateToYYMMDD(data.dob);
+            const dobCheck = mrzChecksum(dob6);
+            const sex = String(data.sex || 'F').toUpperCase().startsWith('M') ? 'M' : 'F';
+            const exp6 = parseDateToYYMMDD(data.passportExpiryDate);
+            const expCheck = mrzChecksum(exp6);
+            const opt = '<<<<<<<<<<<<<<';
+            const optCheck = mrzChecksum(opt);
+            const composite = mrzChecksum(passField + passCheck + dob6 + dobCheck + exp6 + expCheck + opt + optCheck);
+            const line2 = padMrz44(passField + passCheck + nat + dob6 + dobCheck + sex + exp6 + expCheck + opt + optCheck + composite);
+            return { line1: line1, line2: line2 };
+        }
+
+        /* ============================================================================
+         * 9. SHEET RENDERERS (TEMPLATE A: OMAN, B: KUWAIT, C: UAE, D: JORDAN)
+         * ========================================================================== */
+        function renderOmanSheet(sheetEl, data) {
+            sheetEl.className = 'sheet-portrait shadow-md bg-[#ffffff] text-[#111827] flex flex-col justify-between px-9 pt-6 pb-5';
+
+            const photoHtml = previewPhotoDataUrl
+                ? '<img src="' + escapeHtml(previewPhotoDataUrl) + '" crossorigin="anonymous" alt="Applicant Photo" class="w-full h-full object-cover">'
+                : '<div class="w-full h-full bg-[#f1f5f9] flex items-center justify-center text-[#94a3b8] text-[10px]">PHOTO</div>';
+
+            const visaCatAr = data.visaCategoryEn_ar || 'تأشيرة عمل';
+            const genderAr = data.gender_ar || '';
+            const natAr = data.nationality_ar || '';
+            const occAr = data.occupation_ar || '';
+            const famAr = data.familyName_ar || '';
+            const givenAr = data.givenName_ar || '';
+            const stayAr = data.lengthOfStay_ar || '';
+            const entriesAr = data.numberOfEntries_ar || '';
+            const sponsorAr = data.sponsorName_ar || '';
+            const sponsorAddrAr = data.sponsorAddress_ar || '';
+            const printedTs = data.printedTimestamp || '';
+
+            function omanRightRow(enLabel, val, arLabel) {
+                return (
+                    '<div class="grid grid-cols-12 items-center py-1 text-[10.5px] leading-[1.35]">' +
+                        '<span class="col-span-4 font-bold text-[#111827]">' + escapeHtml(enLabel) + '</span>' +
+                        '<span class="col-span-4 text-center font-medium text-[#111827] font-mono tabular-nums">' + escapeHtml(val) + '</span>' +
+                        '<span class="col-span-4 text-right font-ar font-bold text-[#111827]" dir="rtl">' + escapeHtml(arLabel) + '</span>' +
+                    '</div>'
+                );
+            }
+
+            function omanMainRow(enLabel, enVal, arVal, arLabel) {
+                return (
+                    '<div class="grid grid-cols-12 items-center py-[4px] text-[11px] leading-[1.4]">' +
+                        '<span class="col-span-3 font-bold text-[#111827]">' + escapeHtml(enLabel) + '</span>' +
+                        '<span class="col-span-3 text-[#111827] font-medium" dir="ltr">' + escapeHtml(enVal) + '</span>' +
+                        '<span class="col-span-3 text-right font-ar text-[#111827] font-medium pr-2" dir="rtl">' + escapeHtml(arVal) + '</span>' +
+                        '<span class="col-span-3 text-right font-ar font-bold text-[#111827]" dir="rtl">' + escapeHtml(arLabel) + '</span>' +
+                    '</div>'
+                );
+            }
+
+            sheetEl.innerHTML =
+                '<div>' +
+                    '<!-- Top Header -->' +
+                    '<div class="flex items-end justify-between pb-1.5 border-b border-[#64748b]">' +
+                        '<div class="text-[9.5px] font-bold leading-snug text-[#111827]">' +
+                            '<div>SULTANATE OF OMAN</div>' +
+                            '<div>ROYAL OMAN POLICE</div>' +
+                            '<div>General Directorate of Passports &amp; Civil Status</div>' +
+                        '</div>' +
+                        '<div class="-mb-1">' + getOmanRopCrestSvg() + '</div>' +
+                        '<div class="text-[10.5px] font-ar font-bold leading-snug text-right text-[#111827]" dir="rtl">' +
+                            '<div>سلطنة عمان</div>' +
+                            '<div>شرطة عمان السلطانية</div>' +
+                            '<div>الإدارة العامة للجوازات والأحوال المدنية</div>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<!-- Visa Confirmation Bilingual Banner -->' +
+                    '<div class="grid grid-cols-2 gap-8 pt-3 pb-2.5">' +
+                        '<div class="text-[11px] leading-[1.4] text-[#111827]">' +
+                            '<div class="font-bold mb-1">Visa Confirmation</div>' +
+                            '<p>Your visa application has been approved. Please note the use by date. You must enter Oman on or before this date, otherwise your visa will be invalid.</p>' +
+                        '</div>' +
+                        '<div class="text-[12px] font-ar leading-[1.45] text-right text-[#111827]" dir="rtl">' +
+                            '<div class="font-bold mb-1">تمت الموافقة على طلب التأشيرة</div>' +
+                            '<p>لقد تمت الموافقة على طلب التأشيرة، يرجى التأكد من صلاحيتها والدخول إلى السلطنة خلال المدة المحددة وإلا ستصبح التأشيرة غير صالحة.</p>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<!-- Upper Info Box -->' +
+                    '<div class="grid grid-cols-12 border-y border-[#cbd5e1] bg-[#eff3f9]">' +
+                        '<div class="col-span-6 flex items-center gap-5 px-4 py-3">' +
+                            '<div class="w-[68px] h-[84px] border border-[#cbd5e1] bg-[#ffffff] overflow-hidden shrink-0">' + photoHtml + '</div>' +
+                            '<div class="text-[14px] font-bold text-[#111827] leading-tight px-2">' + escapeHtml(data.visaClassCode || '1A') + '</div>' +
+                            '<div class="text-center flex-1">' +
+                                '<div class="font-ar font-bold text-[12.5px] text-[#111827]" dir="rtl">' + escapeHtml(visaCatAr) + '</div>' +
+                                '<div class="font-bold text-[12.5px] text-[#111827] mt-0.5">' + escapeHtml(data.visaCategoryEn || 'Employment Visa') + '</div>' +
+                                '<div class="text-[11px] text-[#111827] mt-0.5">' + escapeHtml(data.visaCategorySub || '(RESIDENT)') + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="col-span-6 bg-[#e3eaf5] px-4 py-2.5 flex flex-col justify-between">' +
+                            omanRightRow('Visa Grant Date', data.visaGrantDate, 'تاريخ الموافقة على طلب التأشيرة') +
+                            omanRightRow('Visa Use By Date', data.visaUseByDate, 'آخر تاريخ لاستخدام التأشيرة') +
+                            omanRightRow('Visa Application No', data.visaApplicationNo, 'رقم طلب التأشيرة') +
+                            omanRightRow('Visa Number', data.visaNumber, 'رقم التأشيرة') +
+                            omanRightRow('Visa Expiry Date', data.visaExpiryDate, 'تاريخ انتهاء التأشيرة') +
+                        '</div>' +
+                    '</div>' +
+
+                    '<!-- Group 1: Identity -->' +
+                    '<div class="py-2.5 border-b border-[#cbd5e1] space-y-0.5">' +
+                        omanMainRow('Family Name', data.familyName, famAr, 'اسم العائلة') +
+                        omanMainRow('Given Name(s)', data.givenName, givenAr, 'الإسم') +
+                        '<div class="pt-2">' +
+                            omanMainRow('Gender', data.gender, genderAr, 'الجنس') +
+                            omanMainRow('Nationality', data.nationality, natAr, 'الجنسية') +
+                            omanMainRow('Occupation Name', data.occupation, occAr, 'المهنة') +
+                        '</div>' +
+                    '</div>' +
+
+                    '<!-- Group 2: Travel Document & Validity -->' +
+                    '<div class="py-2.5 border-b border-[#cbd5e1] space-y-0.5">' +
+                        omanMainRow('Travel Document Number', data.passportNumber, '', 'رقم وثيقة السفر') +
+                        omanMainRow('Travel Document Expiry Date', data.passportExpiryDate, '', 'تاريخ انتهاء جواز السفر') +
+                        omanMainRow('Length of Stay in Oman', data.lengthOfStay, stayAr, 'مدة الإقامة') +
+                        omanMainRow('Number of Entries', data.numberOfEntries, entriesAr, 'عدد الرحلات') +
+                    '</div>' +
+
+                    '<!-- Group 3: Sponsor -->' +
+                    '<div class="py-2.5 border-b border-[#cbd5e1] space-y-0.5">' +
+                        omanMainRow('Sponsor Name', data.sponsorName, sponsorAr, 'اسم صاحب العمل') +
+                        omanMainRow('Sponsor Address', data.sponsorAddress, sponsorAddrAr, 'عنوان صاحب العمل') +
+                    '</div>' +
+
+                    '<!-- Important Notes -->' +
+                    '<div class="pt-3 pb-2">' +
+                        '<div class="grid grid-cols-2 gap-6 text-[10px] leading-[1.4] text-[#111827]">' +
+                            '<div>' +
+                                '<div class="font-bold text-[11px] mb-2">IMPORTANT NOTES:</div>' +
+                                '<ul class="list-disc pl-4 space-y-1">' +
+                                    '<li>Passport must be valid for at least 6 months on entry to Oman.</li>' +
+                                    '<li>Visa can be used for multiple entries to Oman, once residency is granted.</li>' +
+                                    '<li>Length of stay in Oman is 2 years, and is renewable.</li>' +
+                                    '<li>Resident visa will be cancelled if holder remains outside Oman for a period longer than 6 months.</li>' +
+                                    '<li>Residency can be renewed every 2 years.</li>' +
+                                    '<li>The fine for late renewal or non-registration of the residence permit is OMR 20 per month.</li>' +
+                                    '<li>Possession of a valid visa does not guarantee that a traveller will be granted entry to Oman. Entry to Oman is at the discretion of the Royal Oman Police officer at the port of entry.</li>' +
+                                '</ul>' +
+                            '</div>' +
+                            '<div class="text-right font-ar text-[10.5px] leading-[1.45]" dir="rtl">' +
+                                '<div class="font-bold text-[11.5px] mb-2">ملاحظات مهمة:</div>' +
+                                '<ul class="list-disc pr-4 space-y-1">' +
+                                    '<li>أن يكون طالب التأشيرة لديه جواز سفر ساري المفعول لمدة لا تقل عن 6 أشهر.</li>' +
+                                    '<li>يمكن استخدام تأشيرة متعددة الرحلات للدخول إلى السلطنة بعد منح الإقامة.</li>' +
+                                    '<li>مدة الإقامة في سلطنة عمان لا تتعدى سنتين وقابلة للتجديد بنفس المدة.</li>' +
+                                    '<li>تعتبر التأشيرة ملغية في حالة عدم عودة حاملها إلى السلطنة لفترة أكثر من 6 أشهر.</li>' +
+                                    '<li>يمكن تجديد الإقامة كل سنتين.</li>' +
+                                    '<li>غرامة تأخير التجديد أو عدم تسجيل الإقامة 20 ريالاً عمانياً عن كل شهر.</li>' +
+                                    '<li>حصولك على تأشيرة صالحة لا يضمن لك الدخول إلى السلطنة ، حيث يخضع هذا الإجراء للسلطة المختصة في المنفذ.</li>' +
+                                '</ul>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div>' +
+                    '<!-- QR Code Row -->' +
+                    '<div class="grid grid-cols-12 items-center py-2">' +
+                        '<div class="col-span-5 text-[10.5px] text-[#111827]">This visa can be verified by scanning the QR code</div>' +
+                        '<div class="col-span-2 flex justify-center">' +
+                            '<div id="oman-qr" class="p-1 bg-[#ffffff]"></div>' +
+                        '</div>' +
+                        '<div class="col-span-5 text-right font-ar text-[10.5px] text-[#111827]" dir="rtl">يمكن التحقق من هذه التأشيرة عن طريق المسح الضوئي لرمز الاستجابة السريع</div>' +
+                    '</div>' +
+
+                    '<!-- Bottom Red Warning & Oman eVisa Footer -->' +
+                    '<div class="border-t border-[#f87171] pt-2 grid grid-cols-12 items-center gap-2">' +
+                        '<div class="col-span-5 text-[8.5px] leading-tight">' +
+                            '<div class="font-bold text-[#b91c1c] text-[9.5px] mb-0.5">IMPORTANT NOTES :</div>' +
+                            '<div class="text-[#b91c1c]">Entry will not be allowed with different passport details other than thosementioned on the visa.</div>' +
+                            '<div class="text-[#111827] mt-1 font-mono tabular-nums text-[8px]">Printed on &nbsp;&nbsp;' + escapeHtml(printedTs) + '</div>' +
+                        '</div>' +
+                        '<div class="col-span-2 flex justify-center">' + getOmanEvisaLogoSvg() + '</div>' +
+                        '<div class="col-span-5 text-right font-ar text-[9px] leading-tight" dir="rtl">' +
+                            '<div class="font-bold text-[#b91c1c] text-[9.5px] mb-0.5">ملاحظات مهمة:</div>' +
+                            '<div class="text-[#b91c1c]">لن يسمح بالدخول مع بيانات جواز سفر مغايرة للبيانات المذكورة في التأشيرة</div>' +
+                            '<div class="text-[#111827] mt-1 text-[8px]">تمت الطباعة بتاريخ &nbsp;<span class="font-mono tabular-nums" dir="ltr">' + escapeHtml(printedTs) + '</span></div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+
+            const qrTarget = 'OMAN|APP:' + (data.visaApplicationNo || '') + '|VISA:' + (data.visaNumber || '') + '|PASS:' + (data.passportNumber || '') + '|NAME:' + (data.familyName || '') + ' ' + (data.givenName || '');
+            const omanQrBox = document.getElementById('oman-qr');
+            renderCrispVectorQr(omanQrBox, qrTarget, 82, '#000000', '#ffffff');
+        }
+
+        function renderKuwaitSheet(sheetEl, data) {
+            sheetEl.className = 'sheet-portrait shadow-md bg-[#ffffff] text-[#111827] flex flex-col justify-between pb-6';
+
+            const mrz = buildKuwaitMrzLines(data);
+            const microText = 'Electronic Visa &nbsp;&nbsp; تأشيرة إلكترونية &nbsp;&nbsp; '.repeat(7);
+            const visaTypeAr = data.visaType_ar || ('سمة دخول عامل منزلي - ' + (data.visaCodeSuffix || 'H'));
+            const sexCode = String(data.sex || 'F').toUpperCase().startsWith('M') ? 'M' : (data.sex ? 'F' : '');
+            const sexAr = data.sex_ar || (sexCode === 'M' ? 'ذكر' : (sexCode === 'F' ? 'أنثى' : ''));
+            const natAr = data.nationality_ar || '';
+            const occAr = data.occupation_ar || '';
+            const passTypeAr = data.passportType_ar || 'عادي';
+            const sponsorAr = data.sponsorName_ar || data.sponsorName || '';
+            const agencyAr = data.sponsorAgency_ar || data.sponsorAgency || '';
+            const centerAr = data.issuingCenter_ar || data.issuingCenter || 'مركز خدمة الروضه';
+
+            sheetEl.innerHTML =
+                '<div>' +
+                    '<!-- Top Metallic Blue-Grey Banner -->' +
+                    '<div class="relative px-8 pt-6 pb-2 border-b border-[#64748b]" style="background: linear-gradient(180deg, #b8c2cd 0%, #dbe2e9 55%, #b5c0cc 100%);">' +
+                        '<div class="flex items-center justify-between">' +
+                            '<div class="text-center text-[#1e4079]">' +
+                                '<div class="text-[18px] font-bold tracking-wide leading-tight">STATE OF KUWAIT</div>' +
+                                '<div class="text-[13px] font-bold italic">Electronic Visa</div>' +
+                            '</div>' +
+                            '<div class="flex items-center gap-8">' +
+                                getKuwaitEmblemSvg('w-10 h-9', true, 40, 36) +
+                                getKuwaitEmblemSvg('w-14 h-12', false, 56, 48) +
+                                getKuwaitEmblemSvg('w-10 h-9', true, 40, 36) +
+                            '</div>' +
+                            '<div class="text-center font-ar text-[#1e4079]" dir="rtl">' +
+                                '<div class="text-[20px] font-bold leading-tight">دولـــــة الكـــويــــت</div>' +
+                                '<div class="text-[13px] font-bold">تأشيرة إلكترونية</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="mt-2 pt-1 border-t border-[#94a3b8] text-[7px] text-[#475569] whitespace-nowrap overflow-hidden tracking-tight text-center">' +
+                            microText +
+                        '</div>' +
+                    '</div>' +
+
+                    '<!-- Central Guilloche eVisa Card -->' +
+                    '<div class="mx-9 mt-6 p-6 border border-[#cbd5e1] rounded-xl bg-[#ffffff]">' +
+                        '<div class="kuwait-guilloche border border-[#b4cadb] rounded-xl px-5 py-4 relative overflow-hidden">' +
+                            '<!-- Faint Background Crest Watermark -->' +
+                            '<div class="absolute inset-0 flex items-center justify-center pointer-events-none" style="opacity:0.15;">' +
+                                '<div class="w-48 h-48 rounded-full border-2 border-[#4677a0] flex items-center justify-center">' +
+                                    getKuwaitEmblemSvg('w-36 h-32', false, 144, 128) +
+                                '</div>' +
+                            '</div>' +
+
+                            '<!-- Card Header -->' +
+                            '<div class="relative z-10 flex items-center justify-between mb-3">' +
+                                '<div class="text-[#19468d] font-bold text-[14px] tracking-wide">' +
+                                    'STATE OF KUWAIT <span class="ml-2 font-extrabold">eVISA</span>' +
+                                '</div>' +
+                                '<div>' + getKuwaitEmblemSvg('w-10 h-9', false, 40, 36) + '</div>' +
+                                '<div class="font-ar font-bold text-[#19468d] text-[14px]" dir="rtl">' +
+                                    'دولة الكويت <span class="mr-3">تأشيرة إلكترونية</span>' +
+                                '</div>' +
+                            '</div>' +
+
+                            '<!-- Card 3-Column Body -->' +
+                            '<div class="relative z-10 grid grid-cols-12 gap-2 text-[10.5px] leading-[1.35]">' +
+                                '<!-- Far-Left Column: Passport & QR -->' +
+                                '<div class="col-span-4 flex flex-col items-center justify-between pt-6">' +
+                                    '<div class="text-center leading-tight">' +
+                                        '<div class="font-ar font-bold text-[#19468d] text-[10px]" dir="rtl">رقم الجواز</div>' +
+                                        '<div class="font-bold text-[#19468d] text-[9.5px]">Passport No.</div>' +
+                                        '<div class="font-bold text-[#111827] text-[12px] font-mono tabular-nums mt-0.5">' + escapeHtml(data.passportNumber) + '</div>' +
+                                        '<div class="font-ar font-bold text-[#111827] text-[11px] mt-0.5" dir="rtl">' + escapeHtml(passTypeAr) + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[10px] font-mono tabular-nums mt-1">' + escapeHtml(data.passportIssueDate) + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[10px] font-mono tabular-nums">' + escapeHtml(data.passportExpiryDate) + '</div>' +
+                                    '</div>' +
+                                    '<div class="relative mt-2 p-1 bg-[#ffffff] border border-[#a5bfd4] rounded">' +
+                                        '<div id="kuwait-card-qr"></div>' +
+                                        '<div class="absolute inset-0 flex items-center justify-center pointer-events-none">' +
+                                            '<div class="bg-[#ffffff] rounded-full p-0.5">' + getKuwaitEmblemSvg('w-4 h-4', false, 16, 16) + '</div>' +
+                                        '</div>' +
+                                    '</div>' +
+                                '</div>' +
+
+                                '<!-- Center Column: Visa Type, Expiry, Nationality, Sex, Occupation -->' +
+                                '<div class="col-span-4 space-y-2.5">' +
+                                    '<div>' +
+                                        '<div class="text-[#19468d] font-bold text-[10px]">Visa Type <span class="font-ar mr-1" dir="rtl">نوع التأشيرة</span></div>' +
+                                        '<div class="font-ar font-bold text-[#111827] text-[10.5px] leading-[1.35] mt-0.5" dir="rtl">' + escapeHtml(visaTypeAr) + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[10px] leading-[1.35]">' + escapeHtml(data.visaType) + '</div>' +
+                                    '</div>' +
+                                    '<div>' +
+                                        '<div class="text-[#19468d] font-bold text-[10px]">Expiry Date <span class="font-ar mr-1" dir="rtl">تاريخ الإنتهاء</span></div>' +
+                                        '<div class="font-bold text-[#111827] text-[13px] font-mono tabular-nums">' + escapeHtml(data.expiryDate) + '</div>' +
+                                    '</div>' +
+                                    '<div>' +
+                                        '<div class="flex items-center justify-between text-[#19468d] font-bold text-[10px]">' +
+                                            '<span>Nationality</span>' +
+                                            '<span class="font-ar" dir="rtl">الجنسية</span>' +
+                                        '</div>' +
+                                        '<div class="flex items-center justify-between font-bold text-[#111827] text-[11px] mt-0.5">' +
+                                            '<span dir="ltr">' + escapeHtml(String(data.nationality || '').toUpperCase()) + '</span>' +
+                                            '<span class="font-ar" dir="rtl">' + escapeHtml(natAr) + '</span>' +
+                                        '</div>' +
+                                        '<div class="flex items-center gap-4 mt-0.5">' +
+                                            '<div class="text-[#19468d] font-bold text-[10px]">Sex <span class="font-ar mr-1" dir="rtl">النوع</span></div>' +
+                                        '</div>' +
+                                        '<div class="flex items-center gap-3 font-bold text-[#111827] text-[11px]">' +
+                                            '<span dir="ltr">' + escapeHtml(sexCode) + '</span>' +
+                                            '<span class="font-ar" dir="rtl">' + escapeHtml(sexAr) + '</span>' +
+                                        '</div>' +
+                                    '</div>' +
+                                    '<div class="pt-1">' +
+                                        '<div class="text-[#19468d] font-bold text-[10px]">Occupation <span class="font-ar mr-1" dir="rtl">المهنة</span></div>' +
+                                        '<div class="font-ar font-bold text-[#111827] text-[11px]" dir="rtl">' + escapeHtml(occAr) + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[10px] uppercase" dir="ltr">' + escapeHtml(data.occupation) + '</div>' +
+                                    '</div>' +
+                                '</div>' +
+
+                                '<!-- Right Column: Visa No, Issue Date, Ref, Name, Birth Date -->' +
+                                '<div class="col-span-4 text-right space-y-2" dir="rtl">' +
+                                    '<div>' +
+                                        '<div class="text-[#19468d] font-bold text-[10px]" dir="ltr">Visa Number <span class="font-ar" dir="rtl">رقم التأشيرة</span></div>' +
+                                        '<div class="font-bold text-[#111827] text-[13px] font-mono tabular-nums" dir="ltr">' + escapeHtml(data.visaNumber) + '</div>' +
+                                    '</div>' +
+                                    '<div>' +
+                                        '<div class="text-[#19468d] font-bold text-[10px]" dir="ltr">Issue Date <span class="font-ar" dir="rtl">تاريخ الإصدار</span></div>' +
+                                        '<div class="font-bold text-[#111827] text-[13px] font-mono tabular-nums" dir="ltr">' + escapeHtml(data.issueDate) + '</div>' +
+                                    '</div>' +
+                                    '<div>' +
+                                        '<div class="text-[#19468d] font-bold text-[10px]" dir="ltr">Reference <span class="font-ar" dir="rtl">رقم المرجع</span></div>' +
+                                        '<div class="font-bold text-[#111827] text-[13px] font-mono tabular-nums" dir="ltr">' + escapeHtml(data.referenceNo) + '</div>' +
+                                    '</div>' +
+                                    '<div>' +
+                                        '<div class="text-[#19468d] font-bold text-[10px]" dir="ltr">Name <span class="font-ar" dir="rtl">الإسم</span></div>' +
+                                        '<div class="font-ar font-bold text-[#111827] text-[12px] leading-[1.35]" dir="rtl">' + escapeHtml(data.fullName_ar) + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[11.5px] uppercase leading-[1.3] mt-0.5" dir="ltr">' + escapeHtml(data.fullName) + '</div>' +
+                                    '</div>' +
+                                    '<div>' +
+                                        '<div class="text-[#19468d] font-bold text-[10px]" dir="ltr">Birth Date <span class="font-ar" dir="rtl">تاريخ الميلاد</span></div>' +
+                                        '<div class="font-bold text-[#111827] text-[12.5px] font-mono tabular-nums" dir="ltr">' + escapeHtml(data.dob) + '</div>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>' +
+
+                            '<!-- Sponsor Line -->' +
+                            '<div class="relative z-10 mt-1 text-right font-ar text-[10.5px] text-[#111827]" dir="rtl">' +
+                                '<div class="text-[#19468d] font-bold text-[10px]">الكفيل</div>' +
+                                '<div class="font-bold leading-snug">' + escapeHtml(sponsorAr) + '</div>' +
+                                '<div class="font-bold leading-snug">' + escapeHtml(agencyAr) + '</div>' +
+                            '</div>' +
+
+                            '<!-- Bottom ICAO 2-Line MRZ -->' +
+                            '<div class="relative z-10 mt-2.5 pt-1 font-mono font-bold text-[14.5px] tracking-[0.06em] text-[#1f2937] leading-tight tabular-nums select-all" dir="ltr">' +
+                                '<div class="whitespace-nowrap">' + escapeHtml(mrz.line1) + '</div>' +
+                                '<div class="whitespace-nowrap">' + escapeHtml(mrz.line2) + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                '<!-- Lower Official Use & Stamp Boxes -->' +
+                '<div class="px-9 mt-6">' +
+                    '<div class="border border-[#94a3b8] rounded-xl overflow-hidden bg-[#ffffff]">' +
+                        '<div class="bg-[#e8edf2] px-4 py-2 flex items-center justify-between border-b border-[#cbd5e1] text-[11px] font-bold text-[#3f5975]">' +
+                            '<span>For Official Use</span>' +
+                            '<span class="font-ar" dir="rtl">للإستعمال الرسمي</span>' +
+                        '</div>' +
+
+                        '<div class="px-5 pt-3 pb-5 space-y-6">' +
+                            '<div class="text-right font-ar" dir="rtl">' +
+                                '<div class="text-[10.5px] font-bold text-[#3f5975]">جهة الإصدار</div>' +
+                                '<div class="text-[12px] font-bold text-[#111827] mt-0.5">' + escapeHtml(centerAr) + '</div>' +
+                            '</div>' +
+
+                            '<div class="grid grid-cols-3 gap-6 pt-10">' +
+                                '<div class="border border-[#94a3b8] rounded-lg p-2.5 h-[106px] flex flex-col justify-between">' +
+                                    '<div class="flex items-center justify-between text-[10px] font-bold text-[#3f5975]">' +
+                                        '<span>Instructions</span>' +
+                                        '<span class="font-ar" dir="rtl">تعليمات</span>' +
+                                    '</div>' +
+                                    '<div class="flex justify-center pb-1">' +
+                                        '<div id="kuwait-inst-qr"></div>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div class="border border-[#94a3b8] rounded-lg p-2.5 h-[106px]">' +
+                                    '<div class="flex items-center justify-between text-[10px] font-bold text-[#3f5975]">' +
+                                        '<span>Exit Stamp</span>' +
+                                        '<span class="font-ar" dir="rtl">ختم الخروج</span>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div class="border border-[#94a3b8] rounded-lg p-2.5 h-[106px]">' +
+                                    '<div class="flex items-center justify-between text-[10px] font-bold text-[#3f5975]">' +
+                                        '<span>Entry Stamp</span>' +
+                                        '<span class="font-ar" dir="rtl">ختم الدخول</span>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>' +
+
+                            '<div class="flex items-center justify-between pt-2 text-[9.5px] text-[#3f5975]">' +
+                                '<div class="flex items-center gap-2 font-bold">' +
+                                    '<span class="inline-flex items-center justify-center w-6 h-6 rounded bg-[#19468d] text-[#ffffff] text-[9px] font-bold">KV</span>' +
+                                    '<span>' + getKuwaitEmblemSvg('w-6 h-6', false, 24, 24) + '</span>' +
+                                    '<span class="text-[#19468d] font-ar font-bold text-[10px]" dir="rtl">راصد</span>' +
+                                '</div>' +
+                                '<div class="font-semibold">Use Ministry of Interior\'s Apps to verify the content in this document</div>' +
+                                '<div class="font-ar font-semibold" dir="rtl">استخدم تطبيقات وزارة الداخلية للتحقق من محتوى هذه الوثيقة</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<div class="mt-2.5 flex items-center justify-center gap-6 text-[9px] text-[#64748b]">' +
+                        '<span>Ministry of Interior &nbsp;|&nbsp; Electronic Visa &nbsp;|&nbsp; Edition 2 - Nov. 2024</span>' +
+                        '<span class="font-ar" dir="rtl">وزارة الداخلية &nbsp;|&nbsp; تأشيرة إلكترونية &nbsp;|&nbsp; الاصدار رقم 2 - نوفمبر 2024</span>' +
+                    '</div>' +
+                '</div>';
+
+            const qrData = 'KUWAIT|VISA:' + (data.visaNumber || '') + '|REF:' + (data.referenceNo || '') + '|PASS:' + (data.passportNumber || '');
+            const cQr = document.getElementById('kuwait-card-qr');
+            const iQr = document.getElementById('kuwait-inst-qr');
+            renderCrispVectorQr(cQr, qrData, 84, '#19468d', '#ffffff');
+            renderCrispVectorQr(iQr, 'https://rased.moi.gov.kw/verify', 68, '#000000', '#ffffff');
+        }
+
+        function renderUaeSheet(sheetEl, data) {
+            sheetEl.className = 'sheet-portrait shadow-md bg-[#ffffff] text-[#111827] flex flex-col justify-between px-7 pt-5 pb-5';
+
+            const photoHtml = previewPhotoDataUrl
+                ? '<img src="' + escapeHtml(previewPhotoDataUrl) + '" crossorigin="anonymous" alt="Applicant Photo" class="w-full h-full object-cover">'
+                : '<div class="w-full h-full bg-[#ffffff] flex items-center justify-center text-[#cbd5e1] text-[10px]"></div>';
+
+            const rawDigits = String(data.barcodeDigits || '023012025070133880').replace(/[^A-Za-z0-9]/g, '') || '023012025070133880';
+            const spacedDigits = rawDigits.split('').join('  ');
+
+            const fullNameAr = data.fullName_ar || '';
+            const natAr = data.nationality_ar || '';
+            const pobAr = data.placeOfBirth_ar || '';
+            const passTypeAr = data.passportType_ar || 'جواز سفر عادي';
+            const profAr = data.profession_ar || '';
+            const empNameAr = data.employerName_ar || '';
+            const placeAr = data.placeOfIssue_ar || 'الهيئة الاتحادية للهوية والجنسية / الشارقة';
+            const permitCatAr = data.permitCategory_ar || 'عمل/هـ';
+
+            function uaeBilingualRow(enLabel, enVal, arVal, arLabel, isRed) {
+                const labelCls = isRed ? 'text-[#dc2626]' : 'text-[#111827]';
+                return (
+                    '<div class="grid grid-cols-12 items-baseline py-[3.5px] text-[11.5px] leading-[1.4]">' +
+                        '<div class="col-span-5 flex items-baseline gap-1" dir="ltr">' +
+                            '<span class="font-semibold ' + labelCls + '">' + escapeHtml(enLabel) + '</span>' +
+                            '<span class="px-1 ' + labelCls + '">:</span>' +
+                            '<span class="font-medium text-[#111827] uppercase">' + escapeHtml(enVal) + '</span>' +
+                        '</div>' +
+                        '<div class="col-span-7 flex items-baseline justify-end gap-2 text-right font-ar" dir="rtl">' +
+                            '<span class="font-bold ' + labelCls + '">' + escapeHtml(arLabel) + '</span>' +
+                            '<span class="px-1 ' + labelCls + '">:</span>' +
+                            '<span class="font-medium text-[#111827]">' + escapeHtml(arVal) + '</span>' +
+                        '</div>' +
+                    '</div>'
+                );
+            }
+
+            const passEnCombo = data.passportNumber ? (data.passportNumber + ' / ' + (data.passportType || 'ORDINARY PASSPORT')) : ('/ ' + (data.passportType || 'ORDINARY PASSPORT'));
+            const passArCombo = data.passportNumber ? (data.passportNumber + ' / ' + passTypeAr) : (passTypeAr + ' /');
+
+            sheetEl.innerHTML =
+                '<div>' +
+                    '<!-- Top Header -->' +
+                    '<div class="flex items-center justify-between pb-2">' +
+                        '<div class="flex items-center gap-3">' +
+                            getUaeIcpLogoSvg() +
+                            '<div class="border-l border-[#94a3b8] pl-3">' +
+                                '<div class="font-ar font-bold text-[15px] text-[#1f2937] leading-tight" dir="rtl">الهيئة الاتحادية للهوية والجنسية والجمارك وأمن المنافذ</div>' +
+                                '<div class="text-[9.5px] font-semibold tracking-tight text-[#1f2937] mt-0.5" dir="ltr">FEDERAL AUTHORITY FOR IDENTITY, CITIZENSHIP, CUSTOMS &amp; PORT SECURITY</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div>' + getUaeCoatOfArmsSvg() + '</div>' +
+                    '</div>' +
+
+                    '<!-- Shaded Title Bar -->' +
+                    '<div class="bg-[#c8c8c8] border border-[#475569] py-1.5 text-center font-bold text-[15px] text-[#111827] mb-3">' +
+                        '<span dir="ltr">eVisa - </span><span class="font-ar" dir="rtl">إذن دخول الكتروني</span>' +
+                    '</div>' +
+
+                    '<!-- Photo & Centered Code-128 Barcode -->' +
+                    '<div class="relative flex items-start justify-center min-h-[126px] mb-2">' +
+                        '<div class="absolute left-3 top-0 w-[104px] h-[126px] border border-[#e2e8f0] bg-[#ffffff] overflow-hidden">' + photoHtml + '</div>' +
+                        '<div class="flex flex-col items-center pt-1">' +
+                            '<svg id="uae-barcode-svg" width="320" height="46" shape-rendering="crispEdges" class="h-[46px] block mx-auto"></svg>' +
+                            '<div class="text-[10.5px] font-mono tracking-wide text-[#111827] mt-0.5">' + escapeHtml(spacedDigits) + '</div>' +
+                            '<div class="font-ar font-bold text-[13px] text-[#111827] mt-1.5" dir="rtl">' + escapeHtml(permitCatAr) + '</div>' +
+                            '<div class="font-bold text-[13.5px] text-[#111827] tracking-wide" dir="ltr">' + escapeHtml(data.permitCategory || 'EMPLOYMENT/IMM') + '</div>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<!-- Main Bilingual Colon-Aligned Details -->' +
+                    '<div class="space-y-1.5 px-2">' +
+                        '<div class="grid grid-cols-12 items-center py-1 text-[12px]">' +
+                            '<div class="col-span-4 font-bold">ENTRY PERMIT NO <span class="ml-6 font-normal">:</span></div>' +
+                            '<div class="col-span-4 text-center font-semibold font-mono tabular-nums">' + escapeHtml(data.entryPermitNo) + '</div>' +
+                            '<div class="col-span-4 text-right font-ar font-bold" dir="rtl">إذن دخول رقم <span class="mr-5 font-normal">:</span></div>' +
+                        '</div>' +
+
+                        '<div class="pt-1">' +
+                            '<div class="grid grid-cols-12 items-center text-[11.5px]">' +
+                                '<div class="col-span-4">Date &amp; Place of Issue &nbsp; :</div>' +
+                                '<div class="col-span-4 text-center font-mono tabular-nums">' + escapeHtml(data.issueDate) + '</div>' +
+                                '<div class="col-span-4 text-right font-ar" dir="rtl">تاريخ ومحل الاصدار &nbsp; :</div>' +
+                            '</div>' +
+                            '<div class="grid grid-cols-12 items-start text-[10.5px] mt-1">' +
+                                '<div class="col-span-6 uppercase leading-tight">' + escapeHtml(data.placeOfIssue) + '</div>' +
+                                '<div class="col-span-6 text-right font-ar leading-tight" dir="rtl">' + escapeHtml(placeAr) + '</div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<div class="grid grid-cols-12 items-center py-1 text-[11.5px]">' +
+                            '<div class="col-span-4">U.I.D No &nbsp;&nbsp; :</div>' +
+                            '<div class="col-span-4 text-center font-mono tabular-nums">' + escapeHtml(data.uidNo) + '</div>' +
+                            '<div class="col-span-4 text-right font-ar" dir="rtl">الرقم الموحد &nbsp;&nbsp; :</div>' +
+                        '</div>' +
+
+                        '<div class="grid grid-cols-12 items-center py-1 text-[11.5px]">' +
+                            '<div class="col-span-5">Allowed to enter U.A.E to &nbsp; :</div>' +
+                            '<div class="col-span-2 text-center">' + escapeHtml(data.allowedToEnter) + '</div>' +
+                            '<div class="col-span-5 text-right font-ar" dir="rtl">أجيز بدخول دولة الإمارات العربية المتحدة إلى &nbsp; :</div>' +
+                        '</div>' +
+
+                        '<div class="pt-1 space-y-1">' +
+                            uaeBilingualRow('Full Name', data.fullName, fullNameAr, 'الاسم بالكامل', false) +
+                            uaeBilingualRow('Nationality', data.nationality, natAr, 'الجنسية', false) +
+                            uaeBilingualRow('Place of Birth', data.placeOfBirth, pobAr, 'محل الميلاد', false) +
+                            '<div class="grid grid-cols-12 items-center py-0.5 text-[11.5px]">' +
+                                '<div class="col-span-4">Date of Birth &nbsp;&nbsp; :</div>' +
+                                '<div class="col-span-4 text-center font-mono tabular-nums">' + escapeHtml(data.dob) + '</div>' +
+                                '<div class="col-span-4 text-right font-ar" dir="rtl">تاريخ الميلاد &nbsp;&nbsp; :</div>' +
+                            '</div>' +
+                            uaeBilingualRow('Passport No', passEnCombo, passArCombo, 'رقم الجواز', false) +
+                            uaeBilingualRow('Profession', data.profession, profAr, 'المهنة', false) +
+                            uaeBilingualRow('Accompanied By', data.accompaniedBy, '', 'المرافقون', true) +
+                        '</div>' +
+
+                        '<!-- Employer Red Section -->' +
+                        '<div class="pt-4">' +
+                            '<div class="flex items-center justify-center gap-16 text-[#dc2626] font-bold text-[13.5px] mb-2">' +
+                                '<span>Employer</span>' +
+                                '<span class="font-ar">صاحب العمل</span>' +
+                            '</div>' +
+                            uaeBilingualRow('Name', data.employerName, empNameAr, 'الاسم', false) +
+                            '<div class="grid grid-cols-12 items-center py-1 text-[11px]">' +
+                                '<div class="col-span-3">Address &nbsp;&nbsp; :</div>' +
+                                '<div class="col-span-7 flex items-center justify-between font-mono tabular-nums">' +
+                                    '<span>Tel No : ' + escapeHtml(data.employerTel) + '</span>' +
+                                    '<span>Mob No : ' + escapeHtml(data.employerMob) + '</span>' +
+                                    '<span>P.O.Box : ' + escapeHtml(data.employerPoBox) + '</span>' +
+                                '</div>' +
+                                '<div class="col-span-2 text-right font-ar" dir="rtl">العنوان &nbsp; :</div>' +
+                            '</div>' +
+                            '<div class="grid grid-cols-12 items-center py-1 text-[11.5px]">' +
+                                '<div class="col-span-4">Employer Identity Number &nbsp;&nbsp; :</div>' +
+                                '<div class="col-span-4 text-center font-mono tabular-nums">' + escapeHtml(data.employerIdNo) + '</div>' +
+                                '<div class="col-span-4 text-right font-ar" dir="rtl">رقم هوية صاحب العمل &nbsp;&nbsp; :</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                '<!-- Note & ICP Footer -->' +
+                '<div class="px-2 pt-4">' +
+                    '<div class="bg-[#c8c8c8] px-3 py-2.5 grid grid-cols-12 gap-4 text-[10.5px] leading-snug text-[#111827]">' +
+                        '<div class="col-span-6 flex items-start gap-2">' +
+                            '<span class="font-bold shrink-0">Note :</span>' +
+                            '<span>The United Arab Emirates welcomes you and wishes you a happy stay. Please be sure to change your status or leave before the visa expires, so we can welcome you again</span>' +
+                        '</div>' +
+                        '<div class="col-span-6 flex items-start gap-2 text-right font-ar" dir="rtl">' +
+                            '<span class="font-bold shrink-0">تنبيـــــه :</span>' +
+                            '<span>ترحب بك دولة الامارات العربية المتحدة وتتمنى لك إقامة سعيدة, ويرجى التأكد من تعديل الوضع او المغادرة قبل انتهاء فترة صلاحية التأشيرة لنتمكن من الترحيب بك مره اخرى</span>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<div class="mt-2 px-2 flex items-start justify-between text-[12px] font-bold text-[#111827]">' +
+                        '<div class="text-center">' +
+                            '<div>Director of Entry &amp; Residency Department</div>' +
+                            '<div class="mt-0.5">Fees Paid</div>' +
+                        '</div>' +
+                        '<div class="text-center font-ar" dir="rtl">' +
+                            '<div>مدير إدارة أذونات الدخول والإقامة</div>' +
+                            '<div class="mt-0.5">استوفيت الرسوم</div>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<div class="mt-1 px-4 flex items-center justify-between text-[10.5px] font-bold text-[#111827]">' +
+                        '<span>You can verify this visa through the following link</span>' +
+                        '<span class="font-ar" dir="rtl">يمكنك التأكد من صحة هذه التأشيرة عبر الرابط التالي:</span>' +
+                    '</div>' +
+
+                    '<div class="text-center mt-1 text-[11.5px] font-bold underline text-[#111827]">' +
+                        'https://smartservices.icp.gov.ae/echannels/web/client/default.html#/fileValidity' +
+                    '</div>' +
+                '</div>';
+
+            if (typeof JsBarcode !== 'undefined') {
+                try {
+                    JsBarcode('#uae-barcode-svg', rawDigits, {
+                        format: 'CODE128',
+                        width: 1.8,
+                        height: 44,
+                        displayValue: false,
+                        margin: 0
+                    });
+                } catch (err) {
+                    console.warn('Barcode render error:', err);
+                }
+            }
+        }
+
+        function renderJordanSheet(sheetEl, data) {
+            sheetEl.className = 'sheet-landscape shadow-md bg-[#ffffff] text-[#111827] p-6 flex flex-col justify-start';
+
+            const officeAr = data.officeTitle_ar || 'المثال لاستقدام واستخدام العاملين من غير الاردنيين';
+            const sponsorAr = data.sponsorName_ar || data.sponsorName || '';
+            const natAr = data.nationality_ar || 'اثيوبيا';
+
+            sheetEl.innerHTML =
+                '<div class="w-full" dir="rtl">' +
+                    '<!-- Top Official Bordered Header Box -->' +
+                    '<div class="border border-[#334155] grid grid-cols-12 bg-[#ffffff]">' +
+                        '<!-- Right & Center RTL Paragraph Block -->' +
+                        '<div class="col-span-9 px-4 py-2 text-right font-ar text-[13px] leading-[1.6]">' +
+                            '<div class="text-center font-bold text-[14px] mb-1">عطوفة مدير الامن العام / ادارة الاقامة والحدود</div>' +
+                            '<div class="font-semibold">أوافق على منح المذكورات بإدناه تأشيرة دخول الى المملكة بقصد العمل بمهنة عاملة منزل وبكفالة الاسماء المبينة أزاء كل منهن</div>' +
+                            '<div class="font-semibold">ما لم تكن هنالك موانع أمنية وعلى ان تستكمل اجراءات الاقامة السنوية حسب الاصول</div>' +
+                            '<div class="flex items-center justify-between mt-1.5 font-bold text-[13px]">' +
+                                '<span>تبقى هذه التأشيرة صالحة لغاية ثلاثة شهور من تاريخه</span>' +
+                                '<span class="pl-6">رقم الكشف &nbsp;<span class="font-mono tabular-nums" dir="ltr">' + escapeHtml(data.listNumber || '4359') + '</span></span>' +
+                                '<span class="pl-2">الصفحة : &nbsp;<span class="font-mono tabular-nums" dir="ltr">' + escapeHtml(data.pageIndicator || '48 / 74') + '</span></span>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<!-- Left Emblem & Ministry Box -->' +
+                        '<div class="col-span-3 px-3 py-2 flex flex-col items-center justify-center border-r border-[#e2e8f0]">' +
+                            '<div class="font-ar font-bold text-[15px] text-[#111827] mb-1">وزارة الداخلية</div>' +
+                            getJordanCoatOfArmsSvg() +
+                        '</div>' +
+                    '</div>' +
+
+                    '<!-- Office & Data Table -->' +
+                    '<div class="border-x border-b border-[#334155]">' +
+                        '<!-- Office Row -->' +
+                        '<div class="border-b border-[#94a3b8] px-3 py-1 flex items-center justify-between font-ar text-[12.5px] font-bold">' +
+                            '<span>المكتب :</span>' +
+                            '<span class="flex-1 text-center">' + escapeHtml(officeAr) + '</span>' +
+                            '<span class="w-10"></span>' +
+                        '</div>' +
+
+                        '<!-- 8-Column RTL Table -->' +
+                        '<table class="w-full border-collapse text-center font-ar">' +
+                            '<thead>' +
+                                '<tr class="bg-[#f8fafc] border-b border-[#64748b] text-[10.5px] font-bold text-[#111827]">' +
+                                    '<th class="py-1.5 px-1.5 border-l border-[#cbd5e1] w-[44px]">تسلسل</th>' +
+                                    '<th class="py-1.5 px-2 border-l border-[#cbd5e1] w-[110px]">رقم الوطني</th>' +
+                                    '<th class="py-1.5 px-2 border-l border-[#cbd5e1] w-[190px]">إسم الكفيل</th>' +
+                                    '<th class="py-1.5 px-2 border-l border-[#cbd5e1]">إسم العامله</th>' +
+                                    '<th class="py-1.5 px-2 border-l border-[#cbd5e1] w-[115px]">رقم جواز السفر</th>' +
+                                    '<th class="py-1.5 px-2 border-l border-[#cbd5e1] w-[80px]">الجنسية</th>' +
+                                    '<th class="py-1.5 px-2 border-l border-[#cbd5e1] w-[130px]">رقم الموافقة</th>' +
+                                    '<th class="py-1.5 px-2 w-[105px]">تاريخ الموافقة</th>' +
+                                '</tr>' +
+                            '</thead>' +
+                            '<tbody>' +
+                                '<tr class="text-[13px] text-[#111827] h-[36px]">' +
+                                    '<td class="py-1.5 px-1.5 border-l border-[#cbd5e1] font-mono tabular-nums">' + escapeHtml(data.serialNo) + '</td>' +
+                                    '<td class="py-1.5 px-2 border-l border-[#cbd5e1] font-mono tabular-nums">' + escapeHtml(data.sponsorNationalId) + '</td>' +
+                                    '<td class="py-1.5 px-2 border-l border-[#cbd5e1] font-semibold">' + escapeHtml(sponsorAr) + '</td>' +
+                                    '<td class="py-1.5 px-2 border-l border-[#cbd5e1] font-sans font-semibold uppercase tracking-wide" dir="ltr">' + escapeHtml(data.workerName) + '</td>' +
+                                    '<td class="py-1.5 px-2 border-l border-[#cbd5e1] font-mono font-semibold uppercase tabular-nums" dir="ltr">' + escapeHtml(data.passportNumber) + '</td>' +
+                                    '<td class="py-1.5 px-2 border-l border-[#cbd5e1] font-semibold">' + escapeHtml(natAr) + '</td>' +
+                                    '<td class="py-1.5 px-2 border-l border-[#cbd5e1] font-mono tabular-nums" dir="ltr">' + escapeHtml(data.approvalCode) + '</td>' +
+                                    '<td class="py-1.5 px-2 font-mono tabular-nums" dir="ltr">' + escapeHtml(data.approvalDate) + '</td>' +
+                                '</tr>' +
+                            '</tbody>' +
+                        '</table>' +
+                    '</div>' +
+
+                    '<!-- Signatures & Official Stamp Area -->' +
+                    '<div class="relative mt-4 px-8 pt-2 min-h-[210px] flex items-start justify-between">' +
+                        '<!-- Right CC Note -->' +
+                        '<div class="font-ar text-[9px] text-[#111827] leading-snug pt-8 pr-10">' +
+                            '<div>نسخة إلى:-</div>' +
+                            '<div class="pr-4">عطوفة مدير المخابرات العامة</div>' +
+                        '</div>' +
+
+                        '<!-- Center-Left Minister Signature & Official Stamp -->' +
+                        '<div class="relative flex-1 flex flex-col items-end pl-40">' +
+                            '<div class="text-center font-ar relative z-10">' +
+                                '<div class="font-bold text-[13.5px] text-[#111827]">مازن عبدالله الفرايه</div>' +
+                                '<div class="font-bold text-[13.5px] text-[#111827] -mt-0.5">وزير الداخلية</div>' +
+                                '<svg width="96" height="32" viewBox="0 0 120 42" class="w-24 h-8 mx-auto -mt-2 block" aria-hidden="true">' +
+                                    '<path d="M22 28 C38 8, 52 8, 48 26 C46 34, 70 14, 96 10" fill="none" stroke="#111827" stroke-width="2.2" stroke-linecap="round"/>' +
+                                    '<line x1="25" y1="20" x2="88" y2="12" stroke="#111827" stroke-width="1.6"/>' +
+                                '</svg>' +
+                            '</div>' +
+
+                            '<!-- Tilted Official Blue Stamp + Rank Overlay -->' +
+                            '<div class="relative -mt-4 ml-12 w-[260px] h-[140px] flex items-center justify-center">' +
+                                '<svg width="240" height="120" viewBox="0 0 240 120" class="absolute inset-0 w-full h-full -rotate-12 block" style="opacity:0.55;" aria-hidden="true">' +
+                                    '<ellipse cx="120" cy="60" rx="108" ry="48" fill="none" stroke="#3b6399" stroke-width="2.2"/>' +
+                                    '<ellipse cx="120" cy="60" rx="102" ry="42" fill="none" stroke="#3b6399" stroke-width="0.9"/>' +
+                                    '<text x="120" y="25" font-size="11.5" font-weight="bold" fill="#3b6399" text-anchor="middle" font-family="Noto Sans Arabic, sans-serif">المملكة الأردنية الهاشمية</text>' +
+                                    '<text x="120" y="54" font-size="11.5" font-weight="bold" fill="#3b6399" text-anchor="middle" font-family="Noto Sans Arabic, sans-serif">مديرية الجنسية</text>' +
+                                    '<text x="120" y="75" font-size="11" font-weight="bold" fill="#3b6399" text-anchor="middle" font-family="Noto Sans Arabic, sans-serif">وشؤون الأجانب والاستثمار</text>' +
+                                    '<text x="120" y="99" font-size="11.5" font-weight="bold" fill="#3b6399" text-anchor="middle" font-family="Noto Sans Arabic, sans-serif">وزارة الداخلية</text>' +
+                                '</svg>' +
+                                '<div class="relative z-10 font-ar text-center text-[13.5px] font-bold text-[#1e293b] leading-snug -rotate-6">' +
+                                    '<div>مدير القضاء</div>' +
+                                    '<div>جابر محمد المشاقبة</div>' +
+                                    '<div>مساعد مدير الجنسية</div>' +
+                                    '<div>وشؤون الأجانب والاستثمار</div>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+        }
+
+        function updatePreviewScale() {
+            const tpl = getActiveTemplate();
+            const viewport = document.getElementById('sheet-scale-viewport');
+            const stage = document.getElementById('sheet-scale-stage');
+            if (!viewport || !stage) return;
+
+            const availW = viewport.clientWidth;
+            const targetW = tpl.width;
+            const targetH = tpl.height;
+            const scale = availW > 0 ? Math.min(1, availW / targetW) : 1;
+
+            stage.style.width = targetW + 'px';
+            stage.style.height = targetH + 'px';
+            stage.style.transform = scale < 1 ? ('scale(' + scale.toFixed(4) + ')') : 'none';
+            viewport.style.height = Math.ceil(targetH * scale) + 'px';
+        }
+
+        function renderActiveSheet() {
+            const tpl = getActiveTemplate();
+            const baseId = getBaseRendererId(tpl);
+            const sheetEl = document.getElementById('visa-sheet');
+            const pageStyleEl = document.getElementById('dynamic-page-orientation');
+
+            if (pageStyleEl) {
+                pageStyleEl.textContent = tpl.orientation === 'landscape'
+                    ? '@page { size: A4 landscape; margin: 0; }'
+                    : '@page { size: A4 portrait; margin: 0; }';
+            }
+
+            document.getElementById('preview-title-indicator').textContent = tpl.shortTitle || tpl.label;
+            document.getElementById('preview-dimensions-indicator').textContent = tpl.width + '×' + tpl.height + ' A4 ' + (tpl.orientation === 'landscape' ? 'Landscape' : 'Portrait');
+
+            if (baseId === 'kuwait') {
+                renderKuwaitSheet(sheetEl, formState);
+            } else if (baseId === 'uae') {
+                renderUaeSheet(sheetEl, formState);
+            } else if (baseId === 'jordan') {
+                renderJordanSheet(sheetEl, formState);
+            } else {
+                renderOmanSheet(sheetEl, formState);
+            }
+
+            updatePreviewScale();
+        }
+
+        /* ============================================================================
+         * 10. PHOTO, PDF EXPORT (DPI scale: 3) & SUPABASE LOGGING
+         * ========================================================================== */
+        function showStudioAlert(message, tone) {
+            const box = document.getElementById('studio-alert');
+            if (!message) {
+                box.textContent = '';
+                box.classList.add('hidden');
+                return;
+            }
+            box.textContent = message;
+            box.className = tone === 'error'
+                ? 'px-4 py-3 rounded-lg text-xs font-medium border bg-red-50 border-red-200 text-red-900'
+                : 'px-4 py-3 rounded-lg text-xs font-medium border bg-emerald-50 border-emerald-200 text-emerald-900';
+            box.classList.remove('hidden');
+        }
+
+        function setPhotoState(file) {
+            selectedPhotoFile = file || null;
+            const img = document.getElementById('form-photo-preview');
+            const ph = document.getElementById('form-photo-placeholder');
+            const removeBtn = document.getElementById('remove-photo-btn');
+            const chooseLabel = document.getElementById('choose-photo-label');
+            const meta = document.getElementById('photo-file-meta');
+
+            if (!selectedPhotoFile) {
+                previewPhotoDataUrl = '';
+                img.src = '';
+                img.classList.add('hidden');
+                ph.classList.remove('hidden');
+                removeBtn.classList.add('hidden');
+                chooseLabel.textContent = 'Choose Photo';
+                meta.classList.add('hidden');
+                renderActiveSheet();
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                previewPhotoDataUrl = ev.target.result || '';
+                img.src = previewPhotoDataUrl;
+                img.classList.remove('hidden');
+                ph.classList.add('hidden');
+                removeBtn.classList.remove('hidden');
+                chooseLabel.textContent = 'Change Photo';
+                meta.textContent = selectedPhotoFile.name;
+                meta.classList.remove('hidden');
+                renderActiveSheet();
+            };
+            reader.readAsDataURL(selectedPhotoFile);
+        }
+
+        function buildPdfFilename() {
+            const tpl = getActiveTemplate();
+            const prefix = tpl.filenamePrefix || 'Visa';
+            const rawName = formState.workerName || formState.fullName || ((formState.givenName || '') + ' ' + (formState.familyName || '')).trim() || 'Document';
+            const cleanName = rawName.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Document';
+            return prefix + '_' + cleanName + '.pdf';
+        }
+
+        async function waitForSheetAssets(container) {
+            if (document.fonts && document.fonts.ready) {
+                try {
+                    await document.fonts.ready;
+                } catch (err) {
+                    console.warn('Font readiness wait skipped:', err);
+                }
+            }
+            const images = Array.from(container.querySelectorAll('img'));
+            await Promise.all(images.map(function (img) {
+                if (img.complete && img.naturalWidth > 0) {
+                    return Promise.resolve();
+                }
+                return new Promise(function (resolve) {
+                    const done = function () {
+                        img.removeEventListener('load', done);
+                        img.removeEventListener('error', done);
+                        resolve();
+                    };
+                    img.addEventListener('load', done, { once: true });
+                    img.addEventListener('error', done, { once: true });
+                    setTimeout(done, 2500);
+                });
+            }));
+            await new Promise(function (r) { setTimeout(r, 80); });
+        }
+
+        function renderCrispVectorQr(container, text, sizePx, darkColor, lightColor) {
+            if (!container || typeof QRCode === 'undefined' || !text) return false;
+            container.innerHTML = '';
+            const dark = darkColor || '#000000';
+            const light = lightColor || '#ffffff';
+            const qr = new QRCode(container, {
+                text: text,
+                width: 560,
+                height: 560,
+                colorDark: dark,
+                colorLight: light,
+                correctLevel: QRCode.CorrectLevel.M
+            });
+            if (qr && qr._oQRCode && typeof qr._oQRCode.getModuleCount === 'function') {
+                const count = qr._oQRCode.getModuleCount();
+                let rects = '';
+                for (let r = 0; r < count; r++) {
+                    for (let c = 0; c < count; c++) {
+                        if (qr._oQRCode.isDark(r, c)) {
+                            rects += '<rect x="' + c + '" y="' + r + '" width="1" height="1"/>';
+                        }
+                    }
+                }
+                container.innerHTML =
+                    '<svg width="' + sizePx + '" height="' + sizePx + '" viewBox="0 0 ' + count + ' ' + count + '" ' +
+                    'shape-rendering="crispEdges" style="display:block;width:' + sizePx + 'px;height:' + sizePx + 'px;" aria-label="Verification QR Code">' +
+                        '<rect width="' + count + '" height="' + count + '" fill="' + light + '"/>' +
+                        '<g fill="' + dark + '">' + rects + '</g>' +
+                    '</svg>';
+                return true;
+            }
+            const canvas = container.querySelector('canvas');
+            const img = container.querySelector('img');
+            if (canvas) {
+                canvas.style.display = 'block';
+                canvas.style.width = sizePx + 'px';
+                canvas.style.height = sizePx + 'px';
+                canvas.style.imageRendering = 'pixelated';
+            }
+            if (img) {
+                if (canvas) img.style.display = 'none';
+                img.crossOrigin = 'anonymous';
+                img.style.width = sizePx + 'px';
+                img.style.height = sizePx + 'px';
+            }
+            return true;
+        }
+
+        async function triggerVectorPdfPrint() {
+            const sheet = document.getElementById('visa-sheet');
+            const btn = document.getElementById('print-sheet-btn');
+            const icon = document.getElementById('vector-btn-icon');
+            const label = document.getElementById('vector-btn-label');
+            if (!sheet) return;
+
+            const prevTitle = document.title;
+            const targetName = buildPdfFilename().replace(/\.pdf$/i, '');
+
+            if (btn) btn.disabled = true;
+            if (icon) icon.className = 'fa-solid fa-spinner fa-spin text-gov-accent';
+            if (label) label.textContent = 'Preparing Vector Print...';
+
+            try {
+                await waitForSheetAssets(sheet);
+                document.title = targetName;
+                window.print();
+            } finally {
+                setTimeout(function () {
+                    document.title = prevTitle;
+                    if (btn) btn.disabled = false;
+                    if (icon) icon.className = 'fa-solid fa-file-pdf text-gov-accent';
+                    if (label) label.textContent = 'Save Vector PDF (Sharpest / Adobe Quality)';
+                }, 250);
+            }
+        }
+
+        async function downloadHighResPdf() {
+            if (isExportingPdf) return;
+            const sheet = document.getElementById('visa-sheet');
+            const viewport = document.getElementById('sheet-scale-viewport');
+            const stage = document.getElementById('sheet-scale-stage');
+            const frame = document.getElementById('preview-frame');
+            const btn = document.getElementById('download-pdf-btn');
+            const icon = document.getElementById('pdf-btn-icon');
+            const label = document.getElementById('pdf-btn-label');
+
+            if (!sheet || typeof html2pdf === 'undefined') {
+                showStudioAlert('Direct PDF library is unavailable; opening vector print dialog instead.', 'error');
+                await triggerVectorPdfPrint();
+                return;
+            }
+
+            const tpl = getActiveTemplate();
+            const prevTransform = stage ? stage.style.transform : '';
+            const prevViewportHeight = viewport ? viewport.style.height : '';
+            const prevViewportOverflow = viewport ? viewport.style.overflow : '';
+            const prevFrameOverflow = frame ? frame.style.overflow : '';
+
+            isExportingPdf = true;
+            btn.disabled = true;
+            icon.className = 'fa-solid fa-spinner fa-spin text-gov-blue';
+            label.textContent = 'Rendering 3x PNG PDF...';
+            showStudioAlert('');
+
+            try {
+                // Temporarily remove scaling and height/overflow constraints so the full A4 sheet sits unclipped at 1:1
+                if (stage) stage.style.transform = 'none';
+                if (viewport) {
+                    viewport.style.height = 'auto';
+                    viewport.style.overflow = 'visible';
+                }
+                if (frame) {
+                    frame.style.overflow = 'visible';
+                }
+
+                sheet.style.opacity = '1';
+                sheet.style.visibility = 'visible';
+                sheet.style.backgroundColor = '#ffffff';
+
+                await waitForSheetAssets(sheet);
+
+                if (sheet.offsetWidth === 0 || sheet.offsetHeight === 0) {
+                    throw new Error('Visa sheet layout dimensions are zero.');
+                }
+
+                const orientation = tpl.orientation === 'landscape' ? 'landscape' : 'portrait';
+                const exportWidth = tpl.width;
+                const exportHeight = orientation === 'landscape' ? 792 : 1122;
+                const opt = {
+                    margin: 0,
+                    filename: buildPdfFilename(),
+                    image: { type: 'png' },
+                    html2canvas: {
+                        scale: 3,
+                        useCORS: true,
+                        allowTaint: false,
+                        backgroundColor: '#ffffff',
+                        scrollX: 0,
+                        scrollY: 0,
+                        width: exportWidth,
+                        height: exportHeight,
+                        windowWidth: exportWidth,
+                        windowHeight: exportHeight,
+                        logging: false,
+                        onclone: function (clonedDoc) {
+                            clonedDoc.documentElement.style.margin = '0';
+                            clonedDoc.documentElement.style.padding = '0';
+                            clonedDoc.documentElement.style.backgroundColor = '#ffffff';
+                            clonedDoc.documentElement.style.webkitFontSmoothing = 'antialiased';
+                            clonedDoc.body.style.margin = '0';
+                            clonedDoc.body.style.padding = '0';
+                            clonedDoc.body.style.backgroundColor = '#ffffff';
+                            clonedDoc.body.style.webkitFontSmoothing = 'antialiased';
+                            clonedDoc.body.style.textRendering = 'geometricPrecision';
+
+                            clonedDoc.querySelectorAll('.no-print').forEach(function (el) {
+                                el.style.display = 'none';
+                            });
+
+                            ['protected-workspace', 'studio-layout', 'preview-panel', 'preview-frame', 'sheet-scale-viewport', 'sheet-scale-stage'].forEach(function (id) {
+                                const node = clonedDoc.getElementById(id);
+                                if (node) {
+                                    node.style.display = 'block';
+                                    node.style.overflow = 'visible';
+                                    node.style.height = 'auto';
+                                    node.style.maxHeight = 'none';
+                                    node.style.transform = 'none';
+                                    node.style.margin = '0';
+                                    node.style.padding = '0';
+                                    node.style.border = 'none';
+                                    node.style.boxShadow = 'none';
+                                    node.style.background = '#ffffff';
+                                }
+                            });
+
+                            const clonedSheet = clonedDoc.getElementById('visa-sheet');
+                            if (clonedSheet) {
+                                clonedSheet.style.width = exportWidth + 'px';
+                                clonedSheet.style.minHeight = exportHeight + 'px';
+                                clonedSheet.style.height = exportHeight + 'px';
+                                clonedSheet.style.margin = '0';
+                                clonedSheet.style.boxShadow = 'none';
+                                clonedSheet.style.backgroundColor = '#ffffff';
+                                clonedSheet.style.opacity = '1';
+                                clonedSheet.style.visibility = 'visible';
+                                clonedSheet.style.webkitFontSmoothing = 'antialiased';
+                                clonedSheet.style.textRendering = 'geometricPrecision';
+                            }
+                        }
+                    },
+                    jsPDF: {
+                        unit: 'mm',
+                        format: 'a4',
+                        orientation: orientation,
+                        compress: true
+                    },
+                    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+                };
+
+                await html2pdf().set(opt).from(sheet).save();
+            } catch (err) {
+                console.error('Lossless PDF export failed:', err);
+                showStudioAlert('Direct PDF export failed (' + (err && err.message ? err.message : 'rendering error') + '). Opening vector print dialog instead.', 'error');
+                await triggerVectorPdfPrint();
+            } finally {
+                if (stage) stage.style.transform = prevTransform;
+                if (viewport) {
+                    viewport.style.height = prevViewportHeight;
+                    viewport.style.overflow = prevViewportOverflow;
+                }
+                if (frame) {
+                    frame.style.overflow = prevFrameOverflow;
+                }
+                updatePreviewScale();
+                isExportingPdf = false;
+                btn.disabled = false;
+                icon.className = 'fa-solid fa-download text-gov-blue';
+                label.textContent = 'Direct PNG-PDF (Fallback)';
+            }
+        }
+
+        function generateRecordId() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            let suffix = '';
+            if (window.crypto && window.crypto.getRandomValues) {
+                const bytes = new Uint8Array(8);
+                window.crypto.getRandomValues(bytes);
+                for (let i = 0; i < bytes.length; i++) suffix += chars[bytes[i] % chars.length];
+            } else {
+                for (let i = 0; i < 8; i++) suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return 'rec_' + suffix;
+        }
+
+        async function saveTemplateRecordToSupabase() {
+            if (isSavingSupabase) return;
+            if (!supabaseClient || !activeUserId) {
+                showStudioAlert('Please sign in with your Officer credentials to log records to Supabase.', 'error');
+                return;
+            }
+
+            const tpl = getActiveTemplate();
+            const btn = document.getElementById('save-supabase-btn');
+            const icon = document.getElementById('save-supabase-icon');
+            const label = document.getElementById('save-supabase-label');
+
+            isSavingSupabase = true;
+            btn.disabled = true;
+            icon.className = 'fa-solid fa-spinner fa-spin text-gov-blue';
+            label.textContent = 'Logging to Supabase...';
+            showStudioAlert('');
+
+            try {
+                const id = generateRecordId();
+                let photoUrl = null;
+
+                if (selectedPhotoFile && tpl.hasPhoto) {
+                    const safeName = (selectedPhotoFile.name || 'photo').replace(/[\\/]+/g, '_');
+                    const storagePath = id + '/' + safeName;
+                    const uploadRes = await supabaseClient.storage
+                        .from('photos')
+                        .upload(storagePath, selectedPhotoFile, {
+                            contentType: selectedPhotoFile.type || undefined,
+                            upsert: false
+                        });
+                    if (uploadRes.error) {
+                        throw new Error('Photo upload failed: ' + uploadRes.error.message);
+                    }
+                    const urlRes = supabaseClient.storage.from('photos').getPublicUrl(storagePath);
+                    photoUrl = (urlRes && urlRes.data && urlRes.data.publicUrl) ? urlRes.data.publicUrl : null;
+                }
+
+                const payload = Object.assign({
+                    template_country: getBaseRendererId(tpl),
+                    template_id: tpl.id,
+                    template_label: tpl.label
+                }, formState);
+
+                const insertRes = await supabaseClient
+                    .from('records')
+                    .insert([{
+                        id: id,
+                        photo_url: photoUrl,
+                        payload: payload
+                    }]);
+
+                if (insertRes.error) {
+                    throw new Error('Failed to log record: ' + insertRes.error.message);
+                }
+
+                showStudioAlert('Logged record ' + id + ' (' + tpl.shortTitle + ') to Supabase.', 'success');
+            } catch (err) {
+                showStudioAlert(err && err.message ? err.message : 'Unable to save record.', 'error');
+            } finally {
+                isSavingSupabase = false;
+                btn.disabled = false;
+                icon.className = 'fa-solid fa-database text-gov-blue';
+                label.textContent = 'Log Record & Photo to Supabase';
+            }
+        }
+
+        /* ============================================================================
+         * 11. SUPABASE AUTH GATE (Identical Pattern to generator/index.html)
+         * ========================================================================== */
+        function showLoginError(message) {
+            const box = document.getElementById('login-error');
+            box.textContent = message;
+            box.classList.remove('hidden');
+        }
+        function hideLoginError() {
+            const box = document.getElementById('login-error');
+            box.textContent = '';
+            box.classList.add('hidden');
+        }
+        function setLoginSubmittingState(submitting) {
+            const btn = document.getElementById('admin-login-btn');
+            const icon = document.getElementById('admin-login-icon');
+            const label = document.getElementById('admin-login-label');
+            btn.disabled = submitting;
+            if (submitting) {
+                icon.className = 'fa-solid fa-spinner fa-spin text-gov-accent';
+                label.textContent = 'Signing In...';
+            } else {
+                icon.className = 'fa-solid fa-right-to-bracket text-gov-accent';
+                label.textContent = 'Sign In to Visa Generator';
+            }
+        }
+
+        function applySessionUi(session) {
+            const loadingState = document.getElementById('auth-loading-state');
+            const loginGate = document.getElementById('admin-login-gate');
+            const workspace = document.getElementById('protected-workspace');
+            const sessionBar = document.getElementById('admin-session-bar');
+            const sessionEmail = document.getElementById('admin-session-email');
+
+            loadingState.classList.add('hidden');
+
+            if (session && session.user) {
+                activeUserId = session.user.id;
+                if (sessionEmail) sessionEmail.textContent = session.user.email || 'Authorized Admin';
+                hideLoginError();
+                loginGate.classList.add('hidden');
+                sessionBar.classList.remove('hidden');
+                workspace.classList.remove('hidden');
+                updatePreviewScale();
+            } else {
+                activeUserId = null;
+                if (sessionEmail) sessionEmail.textContent = '---';
+                sessionBar.classList.add('hidden');
+                workspace.classList.add('hidden');
+                loginGate.classList.remove('hidden');
+            }
+        }
+
+        async function initializeAuth() {
+            if (!supabaseClient) {
+                document.getElementById('auth-loading-state').classList.add('hidden');
+                document.getElementById('admin-login-gate').classList.remove('hidden');
+                showLoginError('Supabase client failed to initialize. Verify network access to the Supabase JS CDN.');
+                return;
+            }
+            try {
+                const { data, error } = await supabaseClient.auth.getSession();
+                if (error) {
+                    applySessionUi(null);
+                    showLoginError('Session check failed: ' + error.message);
+                } else {
+                    applySessionUi(data ? data.session : null);
+                }
+            } catch (err) {
+                applySessionUi(null);
+                showLoginError('Unable to verify current session.');
+            }
+            supabaseClient.auth.onAuthStateChange(function (_event, session) {
+                applySessionUi(session);
+            });
+        }
+
+        /* ============================================================================
+         * 12. EVENT LISTENERS & INITIALIZATION
+         * ========================================================================== */
+        document.getElementById('admin-login-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (!supabaseClient) return;
+            const email = document.getElementById('admin-email').value.trim();
+            const password = document.getElementById('admin-password').value;
+            if (!email || !password) {
+                showLoginError('Please enter both your officer email address and password.');
+                return;
+            }
+            hideLoginError();
+            setLoginSubmittingState(true);
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email: email, password: password });
+                if (error) throw new Error(error.message);
+                document.getElementById('admin-password').value = '';
+                if (data && data.session) applySessionUi(data.session);
+            } catch (err) {
+                showLoginError(err && err.message ? err.message : 'Sign-in failed. Please verify your credentials.');
+            } finally {
+                setLoginSubmittingState(false);
+            }
+        });
+
+        document.getElementById('admin-signout-btn').addEventListener('click', async function () {
+            const btn = document.getElementById('admin-signout-btn');
+            if (!supabaseClient) return;
+            btn.disabled = true;
+            try {
+                await supabaseClient.auth.signOut();
+            } finally {
+                applySessionUi(null);
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById('country-template-select').addEventListener('change', function (e) {
+            currentTemplateKey = e.target.value;
+            showStudioAlert('');
+            initializeTemplateState('sample');
+            renderDynamicForm();
+            renderActiveSheet();
+        });
+
+        document.getElementById('dynamic-fields-container').addEventListener('input', function (e) {
+            const enKey = e.target.getAttribute('data-field-key');
+            if (enKey) {
+                formState[enKey] = e.target.value;
+                manualArOverrides.delete(enKey);
+                const tpl = getActiveTemplate();
+                const fieldMeta = tpl.fields.find(function (f) { return f.key === enKey; });
+                if (fieldMeta && fieldMeta.bilingual) {
+                    scheduleArabicTranslation(enKey, e.target.value);
+                }
+                renderActiveSheet();
+                return;
+            }
+
+            const arKey = e.target.getAttribute('data-ar-key');
+            if (arKey) {
+                manualArOverrides.add(arKey);
+                formState[arKey + '_ar'] = e.target.value;
+                setArStatusBadge(arKey, 'Manual Arabic');
+                renderActiveSheet();
+            }
+        });
+
+        document.getElementById('dynamic-fields-container').addEventListener('change', function (e) {
+            const enKey = e.target.getAttribute('data-field-key');
+            if (enKey && e.target.tagName === 'SELECT') {
+                formState[enKey] = e.target.value;
+                manualArOverrides.delete(enKey);
+                const tpl = getActiveTemplate();
+                const fieldMeta = tpl.fields.find(function (f) { return f.key === enKey; });
+                if (fieldMeta && fieldMeta.bilingual) {
+                    scheduleArabicTranslation(enKey, e.target.value);
+                }
+                renderActiveSheet();
+            }
+        });
+
+        document.getElementById('fill-sample-btn').addEventListener('click', function () {
+            showStudioAlert('');
+            initializeTemplateState('sample');
+            renderDynamicForm();
+            renderActiveSheet();
+        });
+
+        document.getElementById('reset-form-btn').addEventListener('click', function () {
+            showStudioAlert('');
+            initializeTemplateState('blank');
+            document.getElementById('photoInput').value = '';
+            setPhotoState(null);
+            renderDynamicForm();
+            renderActiveSheet();
+        });
+
+        document.getElementById('photoInput').addEventListener('change', function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (file.type && !file.type.startsWith('image/')) {
+                e.target.value = '';
+                showStudioAlert('Please select a valid image file.', 'error');
+                return;
+            }
+            showStudioAlert('');
+            setPhotoState(file);
+        });
+
+        const photoLabelBtn = document.querySelector('label[for="photoInput"][tabindex="0"]');
+        if (photoLabelBtn) {
+            photoLabelBtn.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    document.getElementById('photoInput').click();
+                }
+            });
+        }
+
+        document.getElementById('remove-photo-btn').addEventListener('click', function () {
+            document.getElementById('photoInput').value = '';
+            setPhotoState(null);
+        });
+
+        document.getElementById('download-pdf-btn').addEventListener('click', downloadHighResPdf);
+        document.getElementById('print-sheet-btn').addEventListener('click', triggerVectorPdfPrint);
+        document.getElementById('save-supabase-btn').addEventListener('click', saveTemplateRecordToSupabase);
+
+        // Custom Country / Case Modal Controls
+        function closeCustomModal() {
+            document.getElementById('custom-case-modal').classList.add('hidden');
+        }
+        document.getElementById('open-custom-case-btn').addEventListener('click', function () {
+            document.getElementById('custom-case-modal').classList.remove('hidden');
+            document.getElementById('custom-case-name').focus();
+        });
+        document.getElementById('close-custom-case-btn').addEventListener('click', closeCustomModal);
+        document.getElementById('cancel-custom-case-btn').addEventListener('click', closeCustomModal);
+
+        document.getElementById('custom-case-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const name = document.getElementById('custom-case-name').value.trim();
+            const base = document.getElementById('custom-case-base').value;
+            const visaType = document.getElementById('custom-case-visa-type').value.trim();
+            const sponsor = document.getElementById('custom-case-sponsor').value.trim();
+            const authority = document.getElementById('custom-case-authority').value.trim();
+            if (!name) return;
+
+            const id = 'custom_' + Date.now();
+            const customOverrides = {};
+            if (visaType) {
+                if (base === 'oman') customOverrides.visaCategoryEn = visaType;
+                if (base === 'kuwait') customOverrides.visaType = visaType;
+                if (base === 'uae') customOverrides.permitCategory = visaType;
+            }
+            if (sponsor) {
+                customOverrides.sponsorName = sponsor;
+                customOverrides.employerName = sponsor;
+            }
+            if (authority) {
+                customOverrides.issuingCenter = authority;
+                customOverrides.placeOfIssue = authority;
+                customOverrides.officeTitle = authority;
+            }
+
+            customTemplates[id] = {
+                id: id,
+                label: name,
+                baseTemplateId: base,
+                customOverrides: customOverrides
+            };
+            persistCustomTemplates();
+            currentTemplateKey = id;
+            populateTemplateSelector();
+            initializeTemplateState('sample');
+            renderDynamicForm();
+            renderActiveSheet();
+            document.getElementById('custom-case-form').reset();
+            closeCustomModal();
+            showStudioAlert('Saved custom case "' + name + '" to localStorage.', 'success');
+        });
+
+        document.getElementById('delete-custom-case-btn').addEventListener('click', function () {
+            if (!customTemplates[currentTemplateKey]) return;
+            delete customTemplates[currentTemplateKey];
+            persistCustomTemplates();
+            currentTemplateKey = 'oman';
+            populateTemplateSelector();
+            initializeTemplateState('sample');
+            renderDynamicForm();
+            renderActiveSheet();
+        });
+
+        window.addEventListener('resize', updatePreviewScale);
+
+        document.addEventListener('DOMContentLoaded', function () {
+            customTemplates = loadCustomTemplatesFromStorage();
+            populateTemplateSelector();
+            initializeTemplateState('sample');
+            renderDynamicForm();
+            renderActiveSheet();
+            initializeAuth();
+        });
+    </script>
+</body>
+</html>
