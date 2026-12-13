@@ -233,7 +233,16 @@
         }
     </style>
     <style id="dynamic-page-orientation">
-        @page { size: A4 portrait; margin: 0; }
+        @page {
+            size: A4 portrait;
+            margin: 0;
+            @top-left { content: none; }
+            @top-center { content: none; }
+            @top-right { content: none; }
+            @bottom-left { content: none; }
+            @bottom-center { content: none; }
+            @bottom-right { content: none; }
+        }
     </style>
 </head>
 <body class="bg-gov-bg text-slate-800 font-sans antialiased min-h-screen flex flex-col justify-between">
@@ -1526,8 +1535,8 @@
             sheetEl.className = 'sheet-portrait shadow-md bg-[#ffffff] text-[#111827] flex flex-col justify-between px-9 pt-6 pb-5';
 
             const photoHtml = previewPhotoDataUrl
-                ? '<img src="' + escapeHtml(previewPhotoDataUrl) + '" crossorigin="anonymous" alt="Applicant Photo" class="w-full h-full object-cover">'
-                : '<div class="w-full h-full bg-[#f1f5f9] flex items-center justify-center text-[#94a3b8] text-[10px]">PHOTO</div>';
+                ? '<img src="' + escapeHtml(previewPhotoDataUrl) + '" crossOrigin="anonymous" alt="Applicant Photo" class="w-full h-full object-cover block" style="width:100%;height:100%;object-fit:cover;display:block;">'
+                : '';
 
             const visaCatAr = data.visaCategoryEn_ar || 'تأشيرة عمل';
             const genderAr = data.gender_ar || '';
@@ -1594,7 +1603,7 @@
                     '<!-- Upper Info Box -->' +
                     '<div class="grid grid-cols-12 border-y border-[#cbd5e1] bg-[#eff3f9]">' +
                         '<div class="col-span-6 flex items-center gap-5 px-4 py-3">' +
-                            '<div class="w-[68px] h-[84px] border border-[#cbd5e1] bg-[#ffffff] overflow-hidden shrink-0">' + photoHtml + '</div>' +
+                            '<div class="w-[68px] h-[84px] overflow-hidden shrink-0">' + photoHtml + '</div>' +
                             '<div class="text-[14px] font-bold text-[#111827] leading-tight px-2">' + escapeHtml(data.visaClassCode || '1A') + '</div>' +
                             '<div class="text-center flex-1">' +
                                 '<div class="font-ar font-bold text-[12.5px] text-[#111827]" dir="rtl">' + escapeHtml(visaCatAr) + '</div>' +
@@ -1765,12 +1774,12 @@
                                     '<div class="text-center leading-tight">' +
                                         '<div class="font-ar font-bold text-[#19468d] text-[10px]" dir="rtl">رقم الجواز</div>' +
                                         '<div class="font-bold text-[#19468d] text-[9.5px]">Passport No.</div>' +
-                                        '<div class="font-bold text-[#111827] text-[12px] font-mono tabular-nums mt-0.5">' + escapeHtml(data.passportNumber) + '</div>' +
-                                        '<div class="font-ar font-bold text-[#111827] text-[11px] mt-0.5" dir="rtl">' + escapeHtml(passTypeAr) + '</div>' +
-                                        '<div class="font-bold text-[#111827] text-[10px] font-mono tabular-nums mt-1">' + escapeHtml(data.passportIssueDate) + '</div>' +
-                                        '<div class="font-bold text-[#111827] text-[10px] font-mono tabular-nums">' + escapeHtml(data.passportExpiryDate) + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[12px] font-mono tabular-nums mt-0.5 min-h-[16px]">' + (escapeHtml(data.passportNumber) || '&nbsp;') + '</div>' +
+                                        '<div class="font-ar font-bold text-[#111827] text-[11px] mt-0.5 min-h-[15px]" dir="rtl">' + (escapeHtml(passTypeAr) || '&nbsp;') + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[10px] font-mono tabular-nums mt-1 min-h-[14px]">' + (escapeHtml(data.passportIssueDate) || '&nbsp;') + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[10px] font-mono tabular-nums min-h-[14px]">' + (escapeHtml(data.passportExpiryDate) || '&nbsp;') + '</div>' +
                                     '</div>' +
-                                    '<div class="relative mt-2 p-1 bg-[#ffffff] border border-[#a5bfd4] rounded">' +
+                                    '<div class="relative mt-2 p-1 bg-[#ffffff] border border-[#a5bfd4] rounded w-[94px] h-[94px] flex items-center justify-center">' +
                                         '<div id="kuwait-card-qr"></div>' +
                                         '<div class="absolute inset-0 flex items-center justify-center pointer-events-none">' +
                                             '<div class="bg-[#ffffff] rounded-full p-0.5">' + getKuwaitEmblemSvg('w-4 h-4', false, 16, 16) + '</div>' +
@@ -1782,34 +1791,34 @@
                                 '<div class="col-span-4 space-y-2.5">' +
                                     '<div>' +
                                         '<div class="text-[#19468d] font-bold text-[10px]">Visa Type <span class="font-ar mr-1" dir="rtl">نوع التأشيرة</span></div>' +
-                                        '<div class="font-ar font-bold text-[#111827] text-[10.5px] leading-[1.35] mt-0.5" dir="rtl">' + escapeHtml(visaTypeAr) + '</div>' +
-                                        '<div class="font-bold text-[#111827] text-[10px] leading-[1.35]">' + escapeHtml(data.visaType) + '</div>' +
+                                        '<div class="font-ar font-bold text-[#111827] text-[10.5px] leading-[1.35] mt-0.5 min-h-[14px]" dir="rtl">' + (escapeHtml(visaTypeAr) || '&nbsp;') + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[10px] leading-[1.35] min-h-[14px]">' + (escapeHtml(data.visaType) || '&nbsp;') + '</div>' +
                                     '</div>' +
                                     '<div>' +
                                         '<div class="text-[#19468d] font-bold text-[10px]">Expiry Date <span class="font-ar mr-1" dir="rtl">تاريخ الإنتهاء</span></div>' +
-                                        '<div class="font-bold text-[#111827] text-[13px] font-mono tabular-nums">' + escapeHtml(data.expiryDate) + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[13px] font-mono tabular-nums min-h-[18px]">' + (escapeHtml(data.expiryDate) || '&nbsp;') + '</div>' +
                                     '</div>' +
                                     '<div>' +
                                         '<div class="flex items-center justify-between text-[#19468d] font-bold text-[10px]">' +
                                             '<span>Nationality</span>' +
                                             '<span class="font-ar" dir="rtl">الجنسية</span>' +
                                         '</div>' +
-                                        '<div class="flex items-center justify-between font-bold text-[#111827] text-[11px] mt-0.5">' +
-                                            '<span dir="ltr">' + escapeHtml(String(data.nationality || '').toUpperCase()) + '</span>' +
-                                            '<span class="font-ar" dir="rtl">' + escapeHtml(natAr) + '</span>' +
+                                        '<div class="flex items-center justify-between font-bold text-[#111827] text-[11px] mt-0.5 min-h-[15px]">' +
+                                            '<span dir="ltr">' + (escapeHtml(String(data.nationality || '').toUpperCase()) || '&nbsp;') + '</span>' +
+                                            '<span class="font-ar" dir="rtl">' + (escapeHtml(natAr) || '&nbsp;') + '</span>' +
                                         '</div>' +
                                         '<div class="flex items-center gap-4 mt-0.5">' +
                                             '<div class="text-[#19468d] font-bold text-[10px]">Sex <span class="font-ar mr-1" dir="rtl">النوع</span></div>' +
                                         '</div>' +
-                                        '<div class="flex items-center gap-3 font-bold text-[#111827] text-[11px]">' +
-                                            '<span dir="ltr">' + escapeHtml(sexCode) + '</span>' +
-                                            '<span class="font-ar" dir="rtl">' + escapeHtml(sexAr) + '</span>' +
+                                        '<div class="flex items-center gap-3 font-bold text-[#111827] text-[11px] min-h-[15px]">' +
+                                            '<span dir="ltr">' + (escapeHtml(sexCode) || '&nbsp;') + '</span>' +
+                                            '<span class="font-ar" dir="rtl">' + (escapeHtml(sexAr) || '&nbsp;') + '</span>' +
                                         '</div>' +
                                     '</div>' +
                                     '<div class="pt-1">' +
                                         '<div class="text-[#19468d] font-bold text-[10px]">Occupation <span class="font-ar mr-1" dir="rtl">المهنة</span></div>' +
-                                        '<div class="font-ar font-bold text-[#111827] text-[11px]" dir="rtl">' + escapeHtml(occAr) + '</div>' +
-                                        '<div class="font-bold text-[#111827] text-[10px] uppercase" dir="ltr">' + escapeHtml(data.occupation) + '</div>' +
+                                        '<div class="font-ar font-bold text-[#111827] text-[11px] min-h-[15px]" dir="rtl">' + (escapeHtml(occAr) || '&nbsp;') + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[10px] uppercase min-h-[14px]" dir="ltr">' + (escapeHtml(data.occupation) || '&nbsp;') + '</div>' +
                                     '</div>' +
                                 '</div>' +
 
@@ -1817,24 +1826,24 @@
                                 '<div class="col-span-4 text-right space-y-2" dir="rtl">' +
                                     '<div>' +
                                         '<div class="text-[#19468d] font-bold text-[10px]" dir="ltr">Visa Number <span class="font-ar" dir="rtl">رقم التأشيرة</span></div>' +
-                                        '<div class="font-bold text-[#111827] text-[13px] font-mono tabular-nums" dir="ltr">' + escapeHtml(data.visaNumber) + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[13px] font-mono tabular-nums min-h-[18px]" dir="ltr">' + (escapeHtml(data.visaNumber) || '&nbsp;') + '</div>' +
                                     '</div>' +
                                     '<div>' +
                                         '<div class="text-[#19468d] font-bold text-[10px]" dir="ltr">Issue Date <span class="font-ar" dir="rtl">تاريخ الإصدار</span></div>' +
-                                        '<div class="font-bold text-[#111827] text-[13px] font-mono tabular-nums" dir="ltr">' + escapeHtml(data.issueDate) + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[13px] font-mono tabular-nums min-h-[18px]" dir="ltr">' + (escapeHtml(data.issueDate) || '&nbsp;') + '</div>' +
                                     '</div>' +
                                     '<div>' +
                                         '<div class="text-[#19468d] font-bold text-[10px]" dir="ltr">Reference <span class="font-ar" dir="rtl">رقم المرجع</span></div>' +
-                                        '<div class="font-bold text-[#111827] text-[13px] font-mono tabular-nums" dir="ltr">' + escapeHtml(data.referenceNo) + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[13px] font-mono tabular-nums min-h-[18px]" dir="ltr">' + (escapeHtml(data.referenceNo) || '&nbsp;') + '</div>' +
                                     '</div>' +
                                     '<div>' +
                                         '<div class="text-[#19468d] font-bold text-[10px]" dir="ltr">Name <span class="font-ar" dir="rtl">الإسم</span></div>' +
-                                        '<div class="font-ar font-bold text-[#111827] text-[12px] leading-[1.35]" dir="rtl">' + escapeHtml(data.fullName_ar) + '</div>' +
-                                        '<div class="font-bold text-[#111827] text-[11.5px] uppercase leading-[1.3] mt-0.5" dir="ltr">' + escapeHtml(data.fullName) + '</div>' +
+                                        '<div class="font-ar font-bold text-[#111827] text-[12px] leading-[1.35] min-h-[16px]" dir="rtl">' + (escapeHtml(data.fullName_ar) || '&nbsp;') + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[11.5px] uppercase leading-[1.3] mt-0.5 min-h-[15px]" dir="ltr">' + (escapeHtml(data.fullName) || '&nbsp;') + '</div>' +
                                     '</div>' +
                                     '<div>' +
                                         '<div class="text-[#19468d] font-bold text-[10px]" dir="ltr">Birth Date <span class="font-ar" dir="rtl">تاريخ الميلاد</span></div>' +
-                                        '<div class="font-bold text-[#111827] text-[12.5px] font-mono tabular-nums" dir="ltr">' + escapeHtml(data.dob) + '</div>' +
+                                        '<div class="font-bold text-[#111827] text-[12.5px] font-mono tabular-nums min-h-[17px]" dir="ltr">' + (escapeHtml(data.dob) || '&nbsp;') + '</div>' +
                                     '</div>' +
                                 '</div>' +
                             '</div>' +
@@ -1842,12 +1851,12 @@
                             '<!-- Sponsor Line -->' +
                             '<div class="relative z-10 mt-1 text-right font-ar text-[10.5px] text-[#111827]" dir="rtl">' +
                                 '<div class="text-[#19468d] font-bold text-[10px]">الكفيل</div>' +
-                                '<div class="font-bold leading-snug">' + escapeHtml(sponsorAr) + '</div>' +
-                                '<div class="font-bold leading-snug">' + escapeHtml(agencyAr) + '</div>' +
+                                '<div class="font-bold leading-snug min-h-[15px]">' + (escapeHtml(sponsorAr) || '&nbsp;') + '</div>' +
+                                '<div class="font-bold leading-snug min-h-[15px]">' + (escapeHtml(agencyAr) || '&nbsp;') + '</div>' +
                             '</div>' +
 
                             '<!-- Bottom ICAO 2-Line MRZ -->' +
-                            '<div class="relative z-10 mt-2.5 pt-1 font-mono font-bold text-[14.5px] tracking-[0.06em] text-[#1f2937] leading-tight tabular-nums select-all" dir="ltr">' +
+                            '<div class="relative z-10 mt-2.5 pt-1 font-mono font-bold text-[14.5px] tracking-[0.06em] text-[#1f2937] leading-tight tabular-nums select-all min-h-[38px]" dir="ltr">' +
                                 '<div class="whitespace-nowrap">' + escapeHtml(mrz.line1) + '</div>' +
                                 '<div class="whitespace-nowrap">' + escapeHtml(mrz.line2) + '</div>' +
                             '</div>' +
@@ -1866,7 +1875,7 @@
                         '<div class="px-5 pt-3 pb-5 space-y-6">' +
                             '<div class="text-right font-ar" dir="rtl">' +
                                 '<div class="text-[10.5px] font-bold text-[#3f5975]">جهة الإصدار</div>' +
-                                '<div class="text-[12px] font-bold text-[#111827] mt-0.5">' + escapeHtml(centerAr) + '</div>' +
+                                '<div class="text-[12px] font-bold text-[#111827] mt-0.5 min-h-[17px]">' + (escapeHtml(centerAr) || '&nbsp;') + '</div>' +
                             '</div>' +
 
                             '<div class="grid grid-cols-3 gap-6 pt-10">' +
@@ -1897,7 +1906,14 @@
                                 '<div class="flex items-center gap-2 font-bold">' +
                                     '<span class="inline-flex items-center justify-center w-6 h-6 rounded bg-[#19468d] text-[#ffffff] text-[9px] font-bold">KV</span>' +
                                     '<span>' + getKuwaitEmblemSvg('w-6 h-6', false, 24, 24) + '</span>' +
-                                    '<span class="text-[#19468d] font-ar font-bold text-[10px]" dir="rtl">راصد</span>' +
+                                    '<span class="inline-flex flex-col items-center leading-none text-[#19468d]">' +
+                                        '<svg width="16" height="10" viewBox="0 0 20 12" class="w-4 h-2.5 block" aria-hidden="true">' +
+                                            '<path d="M2 10 A8 8 0 0 1 18 10" fill="none" stroke="#19468d" stroke-width="1.6" stroke-linecap="round"/>' +
+                                            '<path d="M5 10 A5 5 0 0 1 15 10" fill="none" stroke="#19468d" stroke-width="1.5" stroke-linecap="round"/>' +
+                                            '<path d="M8 10 A2 2 0 0 1 12 10" fill="none" stroke="#19468d" stroke-width="1.4" stroke-linecap="round"/>' +
+                                        '</svg>' +
+                                        '<span class="font-ar font-bold text-[9px] leading-none" dir="rtl">راصد</span>' +
+                                    '</span>' +
                                 '</div>' +
                                 '<div class="font-semibold">Use Ministry of Interior\'s Apps to verify the content in this document</div>' +
                                 '<div class="font-ar font-semibold" dir="rtl">استخدم تطبيقات وزارة الداخلية للتحقق من محتوى هذه الوثيقة</div>' +
@@ -1921,11 +1937,12 @@
         function renderUaeSheet(sheetEl, data) {
             sheetEl.className = 'sheet-portrait shadow-md bg-[#ffffff] text-[#111827] flex flex-col justify-between px-8 pt-6 pb-6 font-sans';
 
-            const photoHtml = previewPhotoDataUrl
-                ? '<div class="w-[106px] h-[128px] border border-[#cbd5e1] bg-[#ffffff] overflow-hidden">' +
-                      '<img src="' + escapeHtml(previewPhotoDataUrl) + '" crossOrigin="anonymous" alt="Applicant Photo" class="w-full h-full object-cover" style="width:100%;height:100%;object-fit:cover;display:block;">' +
-                  '</div>'
-                : '<div class="w-[106px] h-[128px] border border-dashed border-[#cbd5e1] bg-[#f8fafc] overflow-hidden flex items-center justify-center text-[#94a3b8] text-[10px] font-medium tracking-normal">PHOTO</div>';
+            const photoHtml =
+                '<div class="w-[106px] h-[128px] bg-[#ffffff] overflow-hidden">' +
+                    (previewPhotoDataUrl
+                        ? '<img src="' + escapeHtml(previewPhotoDataUrl) + '" crossOrigin="anonymous" alt="Applicant Photo" class="w-full h-full object-cover" style="width:100%;height:100%;object-fit:cover;display:block;">'
+                        : '') +
+                '</div>';
 
             const rawDigits = String(data.barcodeDigits || '023012025070133880').replace(/[^A-Za-z0-9]/g, '') || '023012025070133880';
             const spacedDigits = rawDigits.split('').join('  ');
@@ -1974,15 +1991,15 @@
             function uaeCenteredRow(enLabel, centerHtml, arLabel, isBold) {
                 const labelWeight = isBold ? 'font-bold' : 'font-semibold';
                 return (
-                    '<div class="flex items-baseline justify-between gap-4 py-[4px] text-[11.5px] leading-[1.45]">' +
-                        '<div class="flex-1 flex items-baseline whitespace-nowrap" dir="ltr" style="' + enInlineStyle + '">' +
+                    '<div class="grid grid-cols-12 items-baseline gap-2 py-[4px] text-[11.5px] leading-[1.45]">' +
+                        '<div class="col-span-4 flex items-baseline whitespace-nowrap" dir="ltr" style="' + enInlineStyle + '">' +
                             '<span class="' + labelWeight + ' text-[#111827]">' + escapeHtml(enLabel) + '</span>' +
                             '<span class="mx-1.5 ' + labelWeight + ' text-[#111827]">:</span>' +
                         '</div>' +
-                        '<div class="shrink-0 text-center whitespace-nowrap text-[#111827]" dir="ltr" style="' + enInlineStyle + '">' +
+                        '<div class="col-span-4 text-center whitespace-nowrap text-[#111827]" dir="ltr" style="' + enInlineStyle + '">' +
                             centerHtml +
                         '</div>' +
-                        '<div class="flex-1 flex items-baseline justify-end text-right whitespace-nowrap font-ar" lang="ar" dir="rtl" style="' + arInlineStyle + '">' +
+                        '<div class="col-span-4 flex items-baseline justify-start text-right whitespace-nowrap font-ar" lang="ar" dir="rtl" style="' + arInlineStyle + '">' +
                             '<span class="font-bold text-[#111827]">' + escapeHtml(arLabel) + '</span>' +
                             '<span class="mx-1.5 font-bold text-[#111827]">:</span>' +
                         '</div>' +
@@ -1999,16 +2016,9 @@
 
             sheetEl.innerHTML =
                 '<div>' +
-                    '<!-- Top Header -->' +
-                    '<div class="flex items-center justify-between pb-2.5">' +
-                        '<div class="flex items-center gap-3">' +
-                            getUaeIcpLogoSvg() +
-                            '<div class="border-l border-[#94a3b8] pl-3">' +
-                                '<div class="font-ar font-bold text-[15px] text-[#1f2937] leading-[1.4]" lang="ar" dir="rtl" style="' + arInlineStyle + '">الهيئة الاتحادية للهوية والجنسية والجمارك وأمن المنافذ</div>' +
-                                '<div class="text-[9.5px] font-semibold text-[#1f2937] leading-[1.35] mt-0.5" dir="ltr" style="' + enInlineStyle + '">FEDERAL AUTHORITY FOR IDENTITY, CITIZENSHIP, CUSTOMS &amp; PORT SECURITY</div>' +
-                            '</div>' +
-                        '</div>' +
-                        '<div>' + getUaeCoatOfArmsSvg() + '</div>' +
+                    '<!-- Top Header (Exact UAE Official Banner) -->' +
+                    '<div class="-mx-8 -mt-6 mb-1 overflow-hidden bg-[#ffffff]" style="height:147px;">' +
+                        '<img src="/assets/aistudio/IMG_20261213_155350_baf080f3.jpg" crossOrigin="anonymous" alt="Federal Authority for Identity, Citizenship, Customs and Port Security — United Arab Emirates" width="794" height="157" style="width:100%;height:157px;display:block;max-width:none;">' +
                     '</div>' +
 
                     '<!-- Shaded Title Bar -->' +
@@ -2043,9 +2053,9 @@
                                 'تاريخ ومحل الاصدار',
                                 false
                             ) +
-                            '<div class="flex items-start justify-between gap-6 text-[10.5px] leading-[1.45] mt-0.5">' +
-                                '<div class="w-[52%] text-[#111827]" dir="ltr" style="' + enInlineStyle + '">' + escapeHtml(data.placeOfIssue) + '</div>' +
-                                '<div class="w-[48%] text-right font-ar text-[#111827]" lang="ar" dir="rtl" style="' + arInlineStyle + '">' + escapeHtml(placeAr) + '</div>' +
+                            '<div class="flex items-start justify-between gap-6 text-[10.5px] leading-[1.45] mt-0.5 min-h-[16px]">' +
+                                '<div class="w-[52%] text-[#111827]" dir="ltr" style="' + enInlineStyle + '">' + (escapeHtml(data.placeOfIssue) || '&nbsp;') + '</div>' +
+                                '<div class="w-[48%] text-right font-ar text-[#111827]" lang="ar" dir="rtl" style="' + arInlineStyle + '">' + (escapeHtml(placeAr) || '&nbsp;') + '</div>' +
                             '</div>' +
                         '</div>' +
 
@@ -2089,17 +2099,17 @@
                             uaeBilingualRow('Name', data.employerName, empNameAr, 'الاسم', false, {
                                 enValClass: 'text-[11px] font-medium text-[#111827]'
                             }) +
-                            '<div class="flex items-baseline justify-between gap-4 py-[4px] text-[11px] leading-[1.45]">' +
-                                '<div class="shrink-0 flex items-baseline whitespace-nowrap" dir="ltr" style="' + enInlineStyle + '">' +
+                            '<div class="flex items-baseline justify-between gap-3 py-[4px] text-[10.5px] leading-[1.45]">' +
+                                '<div class="shrink-0 flex items-baseline whitespace-nowrap text-[11.5px]" dir="ltr" style="' + enInlineStyle + '">' +
                                     '<span class="font-semibold text-[#111827]">Address</span>' +
                                     '<span class="mx-1.5 font-semibold text-[#111827]">:</span>' +
                                 '</div>' +
-                                '<div class="flex-1 flex items-baseline justify-center gap-5 px-2 font-sans tabular-nums whitespace-nowrap text-[#111827]" dir="ltr" style="' + enInlineStyle + '">' +
+                                '<div class="flex-1 flex items-baseline justify-center gap-4 px-2 font-sans tabular-nums whitespace-nowrap text-[#111827]" dir="ltr" style="' + enInlineStyle + '">' +
                                     '<span>Tel No : <span class="font-mono">' + escapeHtml(data.employerTel) + '</span></span>' +
                                     '<span>Mob No : <span class="font-mono">' + escapeHtml(data.employerMob) + '</span></span>' +
                                     '<span>P.O.Box : <span class="font-mono">' + escapeHtml(data.employerPoBox) + '</span></span>' +
                                 '</div>' +
-                                '<div class="shrink-0 flex items-baseline justify-end text-right whitespace-nowrap font-ar" lang="ar" dir="rtl" style="' + arInlineStyle + '">' +
+                                '<div class="shrink-0 flex items-baseline justify-start text-right whitespace-nowrap font-ar text-[11.5px]" lang="ar" dir="rtl" style="' + arInlineStyle + '">' +
                                     '<span class="font-bold text-[#111827]">العنوان</span>' +
                                     '<span class="mx-1.5 font-bold text-[#111827]">:</span>' +
                                 '</div>' +
@@ -2296,9 +2306,11 @@
             const pageStyleEl = document.getElementById('dynamic-page-orientation');
 
             if (pageStyleEl) {
-                pageStyleEl.textContent = tpl.orientation === 'landscape'
-                    ? '@page { size: A4 landscape; margin: 0; }'
-                    : '@page { size: A4 portrait; margin: 0; }';
+                const pageSize = tpl.orientation === 'landscape' ? 'A4 landscape' : 'A4 portrait';
+                pageStyleEl.textContent =
+                    '@page { size: ' + pageSize + '; margin: 0; ' +
+                    '@top-left { content: none; } @top-center { content: none; } @top-right { content: none; } ' +
+                    '@bottom-left { content: none; } @bottom-center { content: none; } @bottom-right { content: none; } }';
             }
 
             document.getElementById('preview-title-indicator').textContent = tpl.shortTitle || tpl.label;
