@@ -509,6 +509,86 @@
                 </section>
 
             </div>
+
+            <!-- Recent History Records Panel (Visa Generator Only) -->
+            <section id="recent-history-panel" class="no-print mt-6 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden" aria-labelledby="recent-history-heading">
+                <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-slate-50/70">
+                    <div class="min-w-0">
+                        <h2 id="recent-history-heading" class="text-base sm:text-lg font-serif font-bold text-gov-navy">
+                            Recent Visa History
+                        </h2>
+                        <p id="history-count-label" class="text-xs text-slate-500 mt-0.5 tabular-nums">
+                            Showing 0 of 0 saved visa document(s)
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
+                        <div class="sm:w-44 shrink-0">
+                            <label for="history-country-filter" class="sr-only">Filter by country</label>
+                            <select id="history-country-filter"
+                                class="w-full px-3 py-2 text-xs sm:text-sm font-medium text-gov-navy bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue focus:border-gov-blue min-h-[40px]">
+                                <option value="all">All Countries</option>
+                                <option value="oman">Sultanate of Oman</option>
+                                <option value="kuwait">State of Kuwait</option>
+                                <option value="uae">United Arab Emirates</option>
+                                <option value="jordan">Kingdom of Jordan</option>
+                            </select>
+                        </div>
+
+                        <div class="relative flex-1 sm:w-72">
+                            <label for="history-search-input" class="sr-only">Search recent visa history</label>
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+                            <input type="text" id="history-search-input" placeholder="Search name, passport, permit, ID..."
+                                class="w-full pl-9 pr-9 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-blue focus:border-gov-blue min-h-[40px]">
+                            <button type="button" id="clear-history-search-btn" aria-label="Clear search"
+                                class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">
+                                <span aria-hidden="true" class="text-base leading-none">&times;</span>
+                            </button>
+                        </div>
+
+                        <button type="button" id="refresh-history-btn"
+                            class="bg-white hover:bg-slate-100 border border-slate-300 text-gov-navy px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                            <i id="refresh-history-icon" class="fa-solid fa-arrows-rotate text-gov-blue" aria-hidden="true"></i>
+                            <span>Refresh List</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Error Banner -->
+                <div id="history-error" role="alert" class="hidden m-5 bg-red-50 border border-red-200 text-red-900 text-xs sm:text-sm font-medium px-4 py-3 rounded-lg"></div>
+
+                <!-- Loading Indicator -->
+                <div id="history-loading" class="hidden px-6 py-10 text-center text-slate-500">
+                    <i class="fa-solid fa-spinner fa-spin text-xl text-gov-blue mb-2" aria-hidden="true"></i>
+                    <p class="text-xs sm:text-sm font-medium">Loading recent visa history...</p>
+                </div>
+
+                <!-- Empty State -->
+                <div id="history-empty" class="hidden px-6 py-10 text-center">
+                    <p id="history-empty-message" class="text-sm font-medium text-slate-600">No Visa Generator records saved yet.</p>
+                    <p id="history-empty-hint" class="text-xs text-slate-500 mt-1">Click &ldquo;Log Record &amp; Photo to Supabase&rdquo; to save a document into this history registry.</p>
+                    <button type="button" id="history-empty-clear-btn" class="hidden mt-3 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-gov-navy px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer min-h-[38px]">
+                        Clear Filters
+                    </button>
+                </div>
+
+                <!-- Responsive History Table -->
+                <div id="history-table-wrap" class="hidden overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[860px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                <th scope="col" class="py-3 px-5">Applicant</th>
+                                <th scope="col" class="py-3 px-4">Country / Template</th>
+                                <th scope="col" class="py-3 px-4">Passport &amp; Doc No.</th>
+                                <th scope="col" class="py-3 px-4">Sponsor / Employer</th>
+                                <th scope="col" class="py-3 px-4">Created</th>
+                                <th scope="col" class="py-3 px-5 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
         </div>
     </main>
 
@@ -1073,9 +1153,14 @@
         let translationStatusMap = {};
         let translationTimers = {};
         let selectedPhotoFile = null;
+        let loadedPhotoUrl = '';
         let previewPhotoDataUrl = '';
         let isExportingPdf = false;
         let isSavingSupabase = false;
+        let recentVisaHistory = [];
+        let isLoadingHistory = false;
+        let pendingDeleteHistoryId = null;
+        let deletingHistoryId = null;
 
         function escapeHtml(val) {
             if (val === null || val === undefined) return '';
@@ -1961,7 +2046,7 @@
 
             function uaeBilingualRow(enLabel, enVal, arVal, arLabel, isRed, extraOpts) {
                 const opts = extraOpts || {};
-                const labelCls = isRed ? 'text-[#dc2626] font-bold' : 'text-[#111827] font-semibold';
+                const labelCls = isRed ? 'text-[#dc2626] font-bold' : 'text-[#111827] font-bold';
                 const arLabelCls = isRed ? 'text-[#dc2626] font-bold' : 'text-[#111827] font-bold';
                 const valCls = opts.enValClass || 'text-[11.5px] font-medium text-[#111827]';
 
@@ -1988,8 +2073,8 @@
                 );
             }
 
-            function uaeCenteredRow(enLabel, centerHtml, arLabel, isBold) {
-                const labelWeight = isBold ? 'font-bold' : 'font-semibold';
+            function uaeCenteredRow(enLabel, centerHtml, arLabel) {
+                const labelWeight = 'font-bold';
                 return (
                     '<div class="grid grid-cols-12 items-baseline gap-2 py-[4px] text-[11.5px] leading-[1.45]">' +
                         '<div class="col-span-4 flex items-baseline whitespace-nowrap" dir="ltr" style="' + enInlineStyle + '">' +
@@ -2101,8 +2186,8 @@
                             }) +
                             '<div class="flex items-baseline justify-between gap-3 py-[4px] text-[10.5px] leading-[1.45]">' +
                                 '<div class="shrink-0 flex items-baseline whitespace-nowrap text-[11.5px]" dir="ltr" style="' + enInlineStyle + '">' +
-                                    '<span class="font-semibold text-[#111827]">Address</span>' +
-                                    '<span class="mx-1.5 font-semibold text-[#111827]">:</span>' +
+                                    '<span class="font-bold text-[#111827]">Address</span>' +
+                                    '<span class="mx-1.5 font-bold text-[#111827]">:</span>' +
                                 '</div>' +
                                 '<div class="flex-1 flex items-baseline justify-center gap-4 px-2 font-sans tabular-nums whitespace-nowrap text-[#111827]" dir="ltr" style="' + enInlineStyle + '">' +
                                     '<span>Tel No : <span class="font-mono">' + escapeHtml(data.employerTel) + '</span></span>' +
@@ -2355,8 +2440,10 @@
             const meta = document.getElementById('photo-file-meta');
 
             if (!selectedPhotoFile) {
+                loadedPhotoUrl = '';
                 previewPhotoDataUrl = '';
                 img.src = '';
+                img.crossOrigin = 'anonymous';
                 img.classList.add('hidden');
                 ph.classList.remove('hidden');
                 removeBtn.classList.add('hidden');
@@ -2365,6 +2452,8 @@
                 renderActiveSheet();
                 return;
             }
+
+            loadedPhotoUrl = '';
 
             const reader = new FileReader();
             reader.onload = function (ev) {
@@ -2686,6 +2775,8 @@
                     }
                     const urlRes = supabaseClient.storage.from('photos').getPublicUrl(storagePath);
                     photoUrl = (urlRes && urlRes.data && urlRes.data.publicUrl) ? urlRes.data.publicUrl : null;
+                } else if (loadedPhotoUrl && tpl.hasPhoto) {
+                    photoUrl = loadedPhotoUrl;
                 }
 
                 const payload = Object.assign({
@@ -2706,7 +2797,20 @@
                     throw new Error('Failed to log record: ' + insertRes.error.message);
                 }
 
-                showStudioAlert('Logged record ' + id + ' (' + tpl.shortTitle + ') to Supabase.', 'success');
+                const newHistoryEntry = {
+                    id: id,
+                    photo_url: photoUrl,
+                    payload: payload,
+                    created_at: new Date().toISOString()
+                };
+                recentVisaHistory = [newHistoryEntry].concat(
+                    recentVisaHistory.filter(function (item) {
+                        return item && item.id !== id;
+                    })
+                ).slice(0, 50);
+                renderVisaHistory();
+
+                showStudioAlert('Logged record ' + id + ' (' + tpl.shortTitle + ') to Supabase and added to Recent Visa History.', 'success');
             } catch (err) {
                 showStudioAlert(err && err.message ? err.message : 'Unable to save record.', 'error');
             } finally {
@@ -2714,6 +2818,419 @@
                 btn.disabled = false;
                 icon.className = 'fa-solid fa-database text-gov-blue';
                 label.textContent = 'Log Record & Photo to Supabase';
+            }
+        }
+
+        /* ============================================================================
+         * 10B. RECENT VISA HISTORY (SUPABASE RECORDS FOR VISA GENERATOR)
+         * ========================================================================== */
+        const COUNTRY_DISPLAY_LABELS = {
+            oman: 'Sultanate of Oman',
+            kuwait: 'State of Kuwait',
+            uae: 'United Arab Emirates',
+            jordan: 'Kingdom of Jordan'
+        };
+
+        function parseRecordPayload(raw) {
+            if (!raw) return {};
+            if (typeof raw === 'object') return raw;
+            try {
+                const parsed = JSON.parse(String(raw));
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (err) {
+                return {};
+            }
+        }
+
+        function isVisaGeneratorRecord(record) {
+            const payload = parseRecordPayload(record && record.payload);
+            return Boolean(
+                (payload.template_country && String(payload.template_country).trim() !== '') ||
+                (payload.template_id && String(payload.template_id).trim() !== '')
+            );
+        }
+
+        function formatHistoryTimestamp(iso) {
+            if (!iso) return '---';
+            const dt = new Date(iso);
+            if (isNaN(dt.getTime())) return String(iso);
+            return dt.toLocaleString(undefined, {
+                year: 'numeric',
+                month: 'short',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function extractHistorySummary(record) {
+            const payload = parseRecordPayload(record && record.payload);
+            const id = record && record.id ? String(record.id) : '';
+            const countryKey = String(payload.template_country || payload.template_id || '').toLowerCase();
+            const countryLabel = COUNTRY_DISPLAY_LABELS[countryKey] || (payload.template_label || 'Custom Template');
+            const templateLabel = String(payload.template_label || countryLabel);
+
+            const combinedOmanName = ((payload.givenName || '') + ' ' + (payload.familyName || '')).trim();
+            const applicantEn = String(payload.workerName || payload.fullName || combinedOmanName || '').trim() || 'Unnamed Applicant';
+            const combinedOmanAr = ((payload.givenName_ar || '') + ' ' + (payload.familyName_ar || '')).trim();
+            const applicantAr = String(payload.fullName_ar || combinedOmanAr || '').trim();
+
+            const passportNo = String(payload.passportNumber || '').trim() || '---';
+            const docNo = String(
+                payload.visaNumber ||
+                payload.entryPermitNo ||
+                payload.visaApplicationNo ||
+                payload.approvalCode ||
+                payload.referenceNo ||
+                ''
+            ).trim();
+            const sponsor = String(payload.employerName || payload.sponsorName || payload.officeTitle || '').trim() || '---';
+            const photoUrl = (record && record.photo_url && String(record.photo_url).trim() !== '')
+                ? String(record.photo_url).trim()
+                : '';
+
+            return {
+                id: id,
+                countryKey: countryKey,
+                countryLabel: countryLabel,
+                templateLabel: templateLabel,
+                applicantEn: applicantEn,
+                applicantAr: applicantAr,
+                passportNo: passportNo,
+                docNo: docNo,
+                sponsor: sponsor,
+                photoUrl: photoUrl,
+                createdAt: formatHistoryTimestamp(record && record.created_at),
+                payload: payload
+            };
+        }
+
+        function filterVisaHistory(records, countryFilter, query) {
+            const cFilter = (countryFilter || 'all').toLowerCase();
+            const needle = (query || '').trim().toLowerCase();
+
+            return records.filter(function (record) {
+                const s = extractHistorySummary(record);
+                if (cFilter !== 'all' && s.countryKey !== cFilter) {
+                    return false;
+                }
+                if (!needle) return true;
+                const haystack = [
+                    s.id,
+                    s.countryLabel,
+                    s.templateLabel,
+                    s.applicantEn,
+                    s.applicantAr,
+                    s.passportNo,
+                    s.docNo,
+                    s.sponsor
+                ].join(' ').toLowerCase();
+                return haystack.indexOf(needle) !== -1;
+            });
+        }
+
+        function showHistoryError(message) {
+            const box = document.getElementById('history-error');
+            if (!box) return;
+            box.textContent = message;
+            box.classList.remove('hidden');
+        }
+
+        function hideHistoryError() {
+            const box = document.getElementById('history-error');
+            if (!box) return;
+            box.textContent = '';
+            box.classList.add('hidden');
+        }
+
+        function setHistoryLoadingState(loading) {
+            isLoadingHistory = loading;
+            const refreshBtn = document.getElementById('refresh-history-btn');
+            const refreshIcon = document.getElementById('refresh-history-icon');
+            const loadingEl = document.getElementById('history-loading');
+            const tableWrap = document.getElementById('history-table-wrap');
+            const emptyState = document.getElementById('history-empty');
+
+            if (refreshBtn) refreshBtn.disabled = loading;
+            if (refreshIcon) {
+                refreshIcon.className = loading
+                    ? 'fa-solid fa-arrows-rotate fa-spin text-gov-blue'
+                    : 'fa-solid fa-arrows-rotate text-gov-blue';
+            }
+
+            if (loading) {
+                if (loadingEl) loadingEl.classList.remove('hidden');
+                if (tableWrap) tableWrap.classList.add('hidden');
+                if (emptyState) emptyState.classList.add('hidden');
+            } else {
+                if (loadingEl) loadingEl.classList.add('hidden');
+            }
+        }
+
+        function renderVisaHistory() {
+            const countryEl = document.getElementById('history-country-filter');
+            const searchEl = document.getElementById('history-search-input');
+            const clearSearchBtn = document.getElementById('clear-history-search-btn');
+            const countLabel = document.getElementById('history-count-label');
+            const emptyState = document.getElementById('history-empty');
+            const emptyMsg = document.getElementById('history-empty-message');
+            const emptyHint = document.getElementById('history-empty-hint');
+            const emptyClearBtn = document.getElementById('history-empty-clear-btn');
+            const tableWrap = document.getElementById('history-table-wrap');
+            const tbody = document.getElementById('history-table-body');
+            const loadingEl = document.getElementById('history-loading');
+
+            if (loadingEl) loadingEl.classList.add('hidden');
+            if (!tbody || !tableWrap || !emptyState) return;
+
+            const countryFilter = countryEl ? countryEl.value : 'all';
+            const query = searchEl ? searchEl.value : '';
+            const hasActiveFilter = (countryFilter !== 'all') || (query.trim().length > 0);
+
+            if (clearSearchBtn) {
+                if (query.trim().length > 0) {
+                    clearSearchBtn.classList.remove('hidden');
+                    clearSearchBtn.classList.add('flex');
+                } else {
+                    clearSearchBtn.classList.add('hidden');
+                    clearSearchBtn.classList.remove('flex');
+                }
+            }
+
+            const totalCount = recentVisaHistory.length;
+            const filtered = filterVisaHistory(recentVisaHistory, countryFilter, query);
+            const shownCount = filtered.length;
+
+            if (countLabel) {
+                countLabel.textContent = 'Showing ' + shownCount + ' of ' + totalCount + ' saved visa document(s)';
+            }
+
+            if (shownCount === 0) {
+                tbody.innerHTML = '';
+                tableWrap.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                if (hasActiveFilter) {
+                    emptyMsg.textContent = 'No saved visa records match the current filter.';
+                    if (emptyHint) emptyHint.classList.add('hidden');
+                    if (emptyClearBtn) emptyClearBtn.classList.remove('hidden');
+                } else {
+                    emptyMsg.textContent = 'No Visa Generator records saved yet.';
+                    if (emptyHint) emptyHint.classList.remove('hidden');
+                    if (emptyClearBtn) emptyClearBtn.classList.add('hidden');
+                }
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            if (emptyClearBtn) emptyClearBtn.classList.add('hidden');
+            tableWrap.classList.remove('hidden');
+
+            tbody.innerHTML = filtered.map(function (record) {
+                const s = extractHistorySummary(record);
+                const thumbHtml = s.photoUrl
+                    ? '<img src="' + escapeHtml(s.photoUrl) + '" crossOrigin="anonymous" alt="" class="w-9 h-11 rounded object-cover border border-slate-200 bg-slate-100 shrink-0">'
+                    : '<div class="w-9 h-11 rounded border border-slate-200 bg-slate-100 text-slate-400 flex items-center justify-center shrink-0" aria-hidden="true"><i class="fa-regular fa-file-lines text-xs"></i></div>';
+
+                const isPendingDelete = pendingDeleteHistoryId === s.id;
+                const isDeleting = deletingHistoryId === s.id;
+
+                const actionsHtml = isPendingDelete
+                    ? '<div class="inline-flex items-center justify-end gap-1.5">' +
+                          '<button type="button" data-confirm-delete-id="' + escapeHtml(s.id) + '" ' + (isDeleting ? 'disabled ' : '') +
+                              'class="bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap min-h-[34px]">' +
+                              (isDeleting ? '<i class="fa-solid fa-spinner fa-spin text-[10px]" aria-hidden="true"></i>' : '') +
+                              '<span>Confirm</span>' +
+                          '</button>' +
+                          '<button type="button" data-cancel-delete-id="' + escapeHtml(s.id) + '" ' + (isDeleting ? 'disabled ' : '') +
+                              'class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap min-h-[34px]">' +
+                              'Cancel' +
+                          '</button>' +
+                      '</div>'
+                    : '<div class="inline-flex items-center justify-end gap-1.5">' +
+                          '<button type="button" data-load-history-id="' + escapeHtml(s.id) + '" ' +
+                              'class="bg-gov-navy hover:bg-gov-blue text-white px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap min-h-[34px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">' +
+                              '<i class="fa-solid fa-arrow-up-from-bracket text-[10px] text-gov-accent" aria-hidden="true"></i>' +
+                              '<span>Load</span>' +
+                          '</button>' +
+                          '<button type="button" data-copy-history-id="' + escapeHtml(s.id) + '" title="Copy record ID" ' +
+                              'class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-gov-navy px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap min-h-[34px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">' +
+                              '<i class="fa-regular fa-copy text-gov-blue text-[11px]" aria-hidden="true"></i>' +
+                              '<span>ID</span>' +
+                          '</button>' +
+                          '<button type="button" data-request-delete-id="' + escapeHtml(s.id) + '" title="Delete record" aria-label="Delete record ' + escapeHtml(s.id) + '" ' +
+                              'class="bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 text-slate-500 hover:text-red-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center transition cursor-pointer min-h-[34px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">' +
+                              '<i class="fa-regular fa-trash-can text-[11px]" aria-hidden="true"></i>' +
+                          '</button>' +
+                      '</div>';
+
+                return (
+                    '<tr class="hover:bg-slate-50/80 transition-colors">' +
+                        '<td class="py-3 px-5 align-top">' +
+                            '<div class="flex items-start gap-2.5">' +
+                                thumbHtml +
+                                '<div class="min-w-0">' +
+                                    '<div class="font-semibold text-gov-navy truncate max-w-[190px]">' + escapeHtml(s.applicantEn) + '</div>' +
+                                    (s.applicantAr
+                                        ? '<div class="font-ar text-[11px] text-slate-500 mt-0.5 truncate max-w-[190px]" dir="rtl">' + escapeHtml(s.applicantAr) + '</div>'
+                                        : '<div class="text-[11px] mt-0.5 ' + (s.photoUrl ? 'text-emerald-700 font-medium' : 'text-slate-400') + '">' + (s.photoUrl ? 'Photo attached' : 'No photo') + '</div>') +
+                                '</div>' +
+                            '</div>' +
+                        '</td>' +
+                        '<td class="py-3 px-4 align-top">' +
+                            '<div class="font-semibold text-slate-800 whitespace-nowrap">' + escapeHtml(s.countryLabel) + '</div>' +
+                            '<div class="text-[11px] text-slate-500 mt-0.5 max-w-[180px] truncate" title="' + escapeHtml(s.templateLabel) + '">' + escapeHtml(s.templateLabel) + '</div>' +
+                        '</td>' +
+                        '<td class="py-3 px-4 align-top">' +
+                            '<div class="font-mono font-medium text-slate-900 tabular-nums whitespace-nowrap">' + escapeHtml(s.passportNo) + '</div>' +
+                            (s.docNo ? '<div class="font-mono text-[11px] text-slate-600 mt-0.5 tabular-nums whitespace-nowrap">' + escapeHtml(s.docNo) + '</div>' : '') +
+                            '<div class="font-mono text-[10px] text-slate-400 mt-0.5 tabular-nums">' + escapeHtml(s.id) + '</div>' +
+                        '</td>' +
+                        '<td class="py-3 px-4 align-top">' +
+                            '<div class="text-slate-700 text-xs max-w-[180px] truncate" title="' + escapeHtml(s.sponsor) + '">' + escapeHtml(s.sponsor) + '</div>' +
+                        '</td>' +
+                        '<td class="py-3 px-4 align-top font-mono text-[11px] text-slate-600 whitespace-nowrap tabular-nums">' +
+                            escapeHtml(s.createdAt) +
+                        '</td>' +
+                        '<td class="py-3 px-5 align-top text-right whitespace-nowrap">' +
+                            actionsHtml +
+                        '</td>' +
+                    '</tr>'
+                );
+            }).join('');
+        }
+
+        async function loadVisaHistory() {
+            if (!supabaseClient || !activeUserId || isLoadingHistory) return;
+            hideHistoryError();
+            setHistoryLoadingState(true);
+            try {
+                const { data, error } = await supabaseClient
+                    .from('records')
+                    .select('id, photo_url, payload, created_at')
+                    .order('created_at', { ascending: false })
+                    .limit(100);
+
+                if (error) {
+                    throw new Error('Could not load visa history: ' + error.message);
+                }
+
+                const rows = Array.isArray(data) ? data : [];
+                recentVisaHistory = rows.filter(isVisaGeneratorRecord).slice(0, 50);
+                pendingDeleteHistoryId = null;
+                renderVisaHistory();
+            } catch (err) {
+                showHistoryError(err && err.message ? err.message : 'Unable to fetch recent visa history.');
+                renderVisaHistory();
+            } finally {
+                setHistoryLoadingState(false);
+            }
+        }
+
+        function loadHistoryRecordIntoEditor(recordId) {
+            const record = recentVisaHistory.find(function (item) {
+                return item && String(item.id) === String(recordId);
+            });
+            if (!record) return;
+
+            const payload = parseRecordPayload(record.payload);
+            const candidateTemplateId = payload.template_id ? String(payload.template_id) : '';
+            const candidateCountry = payload.template_country ? String(payload.template_country).toLowerCase() : '';
+
+            if (candidateTemplateId && (COUNTRY_TEMPLATES[candidateTemplateId] || customTemplates[candidateTemplateId])) {
+                currentTemplateKey = candidateTemplateId;
+            } else if (candidateCountry && COUNTRY_TEMPLATES[candidateCountry]) {
+                currentTemplateKey = candidateCountry;
+            } else {
+                currentTemplateKey = 'oman';
+            }
+
+            populateTemplateSelector();
+
+            const tpl = getActiveTemplate();
+            const restored = Object.assign({}, tpl.defaultsBlank);
+            Object.keys(payload).forEach(function (key) {
+                if (key === 'template_country' || key === 'template_id' || key === 'template_label') return;
+                restored[key] = payload[key];
+            });
+
+            formState = restored;
+            manualArOverrides.clear();
+            translationStatusMap = {};
+
+            tpl.fields.forEach(function (field) {
+                if (field.bilingual && formState[field.key + '_ar']) {
+                    manualArOverrides.add(field.key);
+                    translationStatusMap[field.key] = 'Loaded Record';
+                }
+            });
+
+            // Restore photo URL if present
+            selectedPhotoFile = null;
+            const photoInput = document.getElementById('photoInput');
+            if (photoInput) photoInput.value = '';
+            const img = document.getElementById('form-photo-preview');
+            const ph = document.getElementById('form-photo-placeholder');
+            const removeBtn = document.getElementById('remove-photo-btn');
+            const chooseLabel = document.getElementById('choose-photo-label');
+            const meta = document.getElementById('photo-file-meta');
+
+            if (record.photo_url && String(record.photo_url).trim() !== '' && tpl.hasPhoto) {
+                loadedPhotoUrl = String(record.photo_url).trim();
+                previewPhotoDataUrl = loadedPhotoUrl;
+                img.crossOrigin = 'anonymous';
+                img.src = loadedPhotoUrl;
+                img.classList.remove('hidden');
+                ph.classList.add('hidden');
+                removeBtn.classList.remove('hidden');
+                chooseLabel.textContent = 'Change Photo';
+                meta.textContent = 'Loaded from history record ' + record.id;
+                meta.classList.remove('hidden');
+            } else {
+                loadedPhotoUrl = '';
+                previewPhotoDataUrl = '';
+                img.src = '';
+                img.classList.add('hidden');
+                ph.classList.remove('hidden');
+                removeBtn.classList.add('hidden');
+                chooseLabel.textContent = 'Choose Photo';
+                meta.classList.add('hidden');
+            }
+
+            renderDynamicForm();
+            renderActiveSheet();
+            showStudioAlert('Loaded history record ' + record.id + ' (' + tpl.shortTitle + ') into the editor.', 'success');
+
+            const layoutEl = document.getElementById('studio-layout');
+            if (layoutEl && typeof layoutEl.scrollIntoView === 'function') {
+                layoutEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        async function deleteHistoryRecord(recordId) {
+            if (!supabaseClient || !activeUserId || !recordId || deletingHistoryId) return;
+            hideHistoryError();
+            deletingHistoryId = recordId;
+            renderVisaHistory();
+
+            try {
+                const { error } = await supabaseClient
+                    .from('records')
+                    .delete()
+                    .eq('id', recordId);
+
+                if (error) {
+                    throw new Error('Could not delete record: ' + error.message);
+                }
+
+                recentVisaHistory = recentVisaHistory.filter(function (item) {
+                    return item && String(item.id) !== String(recordId);
+                });
+                pendingDeleteHistoryId = null;
+            } catch (err) {
+                showHistoryError(err && err.message ? err.message : 'Unable to delete record.');
+            } finally {
+                deletingHistoryId = null;
+                renderVisaHistory();
             }
         }
 
@@ -2754,6 +3271,7 @@
             loadingState.classList.add('hidden');
 
             if (session && session.user) {
+                const wasDifferentUser = activeUserId !== session.user.id;
                 activeUserId = session.user.id;
                 if (sessionEmail) sessionEmail.textContent = session.user.email || 'Authorized Admin';
                 hideLoginError();
@@ -2761,8 +3279,20 @@
                 sessionBar.classList.remove('hidden');
                 workspace.classList.remove('hidden');
                 updatePreviewScale();
+                if (wasDifferentUser) {
+                    loadVisaHistory();
+                }
             } else {
                 activeUserId = null;
+                recentVisaHistory = [];
+                pendingDeleteHistoryId = null;
+                deletingHistoryId = null;
+                const searchEl = document.getElementById('history-search-input');
+                const filterEl = document.getElementById('history-country-filter');
+                if (searchEl) searchEl.value = '';
+                if (filterEl) filterEl.value = 'all';
+                hideHistoryError();
+                renderVisaHistory();
                 if (sessionEmail) sessionEmail.textContent = '---';
                 sessionBar.classList.add('hidden');
                 workspace.classList.add('hidden');
@@ -2923,6 +3453,73 @@
         document.getElementById('download-pdf-btn').addEventListener('click', downloadHighResPdf);
         document.getElementById('print-sheet-btn').addEventListener('click', triggerVectorPdfPrint);
         document.getElementById('save-supabase-btn').addEventListener('click', saveTemplateRecordToSupabase);
+
+        // Recent Visa History Event Listeners
+        document.getElementById('refresh-history-btn').addEventListener('click', function () {
+            loadVisaHistory();
+        });
+        document.getElementById('history-country-filter').addEventListener('change', function () {
+            renderVisaHistory();
+        });
+        document.getElementById('history-search-input').addEventListener('input', function () {
+            renderVisaHistory();
+        });
+        document.getElementById('clear-history-search-btn').addEventListener('click', function () {
+            const input = document.getElementById('history-search-input');
+            if (input) input.value = '';
+            renderVisaHistory();
+            if (input) input.focus();
+        });
+        document.getElementById('history-empty-clear-btn').addEventListener('click', function () {
+            const input = document.getElementById('history-search-input');
+            const filter = document.getElementById('history-country-filter');
+            if (input) input.value = '';
+            if (filter) filter.value = 'all';
+            renderVisaHistory();
+        });
+        document.getElementById('history-table-body').addEventListener('click', function (e) {
+            const loadBtn = e.target.closest('[data-load-history-id]');
+            if (loadBtn) {
+                loadHistoryRecordIntoEditor(loadBtn.getAttribute('data-load-history-id'));
+                return;
+            }
+            const copyBtn = e.target.closest('[data-copy-history-id]');
+            if (copyBtn) {
+                const recId = copyBtn.getAttribute('data-copy-history-id') || '';
+                const labelSpan = copyBtn.querySelector('span');
+                const finishCopyFeedback = function () {
+                    if (labelSpan) {
+                        const orig = labelSpan.textContent;
+                        labelSpan.textContent = 'Copied';
+                        setTimeout(function () { labelSpan.textContent = orig; }, 1400);
+                    }
+                };
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    navigator.clipboard.writeText(recId).then(finishCopyFeedback).catch(function () {
+                        showStudioAlert('Record ID: ' + recId, 'success');
+                    });
+                } else {
+                    showStudioAlert('Record ID: ' + recId, 'success');
+                }
+                return;
+            }
+            const reqDelBtn = e.target.closest('[data-request-delete-id]');
+            if (reqDelBtn) {
+                pendingDeleteHistoryId = reqDelBtn.getAttribute('data-request-delete-id');
+                renderVisaHistory();
+                return;
+            }
+            const cancelDelBtn = e.target.closest('[data-cancel-delete-id]');
+            if (cancelDelBtn) {
+                pendingDeleteHistoryId = null;
+                renderVisaHistory();
+                return;
+            }
+            const confirmDelBtn = e.target.closest('[data-confirm-delete-id]');
+            if (confirmDelBtn) {
+                deleteHistoryRecord(confirmDelBtn.getAttribute('data-confirm-delete-id'));
+            }
+        });
 
         // Custom Country / Case Modal Controls
         function closeCustomModal() {
